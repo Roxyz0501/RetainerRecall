@@ -36,6 +36,21 @@ r.Start(Destination.Player, 1, 17); Check(r.Running, "restart allowed after prio
 p.MenuReady = false; r.Tick(2); r.Tick(6); Check(!r.Running && p.Moves == 0 && p.Opens == 1, "missing recall menu times out without action");
 (p, r) = Create(); r.Start(Destination.Player, 1, 0); r.Tick(1); p.Space = false; r.Tick(1.3); Check(!r.Running && p.Moves == 0, "recheck destination before menu selection");
 (p, r) = Create(); r.Start(Destination.Player, 1, 0); r.Tick(1); p.S = p.S! with { Listings = [FakePort.B] }; r.Tick(1.3); Check(!r.Running && p.Moves == 0, "source mutation before menu selection stops");
+(p, r) = Create(); r.Start(Destination.Player, 1, 0); r.Tick(1); r.Tick(1.3);
+Check(p.Inspections == 2 && p.SpaceReads == 0 && p.CountReads == 0 && p.Moves == 1, "one combined destination scan at each menu boundary");
+p.CountValue = 3;
+for (var i = 0; i < 120; i++) r.Tick(1.4 + i / 60d);
+Check(p.CountReads == 0 && r.Completed == 0 && p.Moves == 1, "destination-first arrival does not count or repeat until source is gone");
+p.S = p.S! with { Listings = [FakePort.B] }; r.Tick(3.5);
+Check(p.CountReads == 1 && r.Completed == 1 && p.Moves == 1, "exact market suffix triggers one destination confirmation");
+(p, r) = Create(); r.Start(Destination.Retainer, 1, 0); r.Tick(1); p.CountValue++; r.Tick(1.3);
+Check(!r.Running && p.Moves == 0, "destination change before menu selection stops retrieval");
+(p, r) = Create();
+var third = FakePort.A with { Slot = 2 };
+p.S = p.S! with { Listings = [FakePort.A, FakePort.B, third] };
+r.Start(Destination.Player, 1, 0); r.Tick(1); r.Tick(1.3);
+p.S = p.S with { Listings = [third, FakePort.B] }; p.CountValue = 3; r.Tick(1.4);
+Check(!r.Running && r.Completed == 0 && p.Moves == 1, "reordered remaining market rows stop retrieval");
 ListingTests.Run(Check);
 LocalizationTests.Run(Check);
 Console.WriteLine($"{passed} checks passed");
@@ -53,8 +68,10 @@ sealed class FakePort : IRecallPort
     public Listing? Last;
     public Destination Target;
     public Snapshot? Read() => S;
-    public bool HasSpace(Destination target) => Space;
-    public long Count(Destination target, Listing listing) => CountValue;
+    public int Inspections, SpaceReads, CountReads;
+    public (bool Space, long Count) InspectDestination(Destination target, Listing listing) { Inspections++; return (Space, CountValue); }
+    public bool HasSpace(Destination target) { SpaceReads++; return Space; }
+    public long Count(Destination target, Listing listing) { CountReads++; return CountValue; }
     public void OpenRecallMenu(Listing listing) { Opens++; }
     public bool SelectRecall(Destination target, Listing listing) { if (!MenuReady) return false; Moves++; Last = listing; Target = target; return true; }
     public void ResetMenu() { }

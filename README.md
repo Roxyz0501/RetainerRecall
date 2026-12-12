@@ -1,6 +1,6 @@
 # Retainer Listing Helper
 
-Author: **Roxyz0501** · Version 1.0.0.4 · Dalamud API 15 · .NET 10 · Windows x64
+Author: **Roxyz0501** · Version 1.0.0.5 · Dalamud API 15 · .NET 10 · Windows x64
 
 リテイナーの連続出品と出品取り下げを補助します。旧名はRetainer Recallです。既存インストールの更新・設定を維持するため、InternalNameと専用リポジトリ名は`RetainerRecall`のままです。
 
@@ -8,7 +8,7 @@ Author: **Roxyz0501** · Version 1.0.0.4 · Dalamud API 15 · .NET 10 · Windows
 
 「設定」の次の「情報」で、任意連携のMarketbuddyの導入・有効状態と用途を確認できます。「状態を再確認」で更新し、未導入なら「導入する」、導入済み・無効なら「管理を開く」からMarketbuddyを検索したプラグイン一覧を開きます。追加リポジトリが必要な場合は「導入案内」から公式手順を参照できます。自動導入・リポジトリの自動登録はしません。
 
-必須の外部プラグインはありません。Marketbuddyなしでも出品・回収を利用でき、その場合は本プラグインの数量設定を使います。AutoRetainerなど実装の参考元は、実行時の依存としては表示しません。
+必須の外部プラグインはありません。Marketbuddyなしでも出品・回収を利用でき、その場合は本プラグインの数量設定を使います。
 
 ## 1.0.0.3 全体再確認
 
@@ -59,7 +59,7 @@ Author: **Roxyz0501** · Version 1.0.0.4 · Dalamud API 15 · .NET 10 · Windows
 - 標準数量上限: 初期値99個。
 - Marketbuddyの数量設定参照: 初期値オン。販売リスト上の **Limit stack size to ... items** はMarketbuddyの設定です。有効なMarketbuddyで数量制限オンならその値、数量制限オフなら99個、未導入・無効または参照オフなら本プラグインの標準値を使います。実行開始時に保存済みの`UseMaxStackSize`と`MaximumStackSize`のみを読み取ります。読取失敗時は推測で続行せず停止します。
 
-Marketbuddy使用中は、連続出品の間だけ公開IPCで価格自動操作を一時停止し、終了時に解除します。設定ファイルは書き換えません。AutoRetainerは必須ではありません。
+Marketbuddy使用中は、連続出品の間だけ公開IPCで価格自動操作を一時停止し、終了時に解除します。設定ファイルは書き換えません。
 
 ## 出品取り下げ
 
@@ -94,10 +94,8 @@ Marketbuddy使用中は、連続出品の間だけ公開IPCで価格自動操作
 
 ユーザー指定の新規独立プラグインとして開発しています。第三者の実装・APIの著作者は各プロジェクトです。
 
-- [AutoRetainer](https://github.com/PunishXIV/AutoRetainer): NightmareXIV、kawaii and contributors、BSD-3-Clause。`QuickSellItems`の「通常メニューを開き、有効な出品項目を選ぶ」経路を参照。リポジトリやフック実装のコピーはしていません。
 - [ECommons](https://github.com/NightmareXIV/ECommons): NightmareXIV and contributors、MIT。ContextMenu/RetainerSellのUIコールバック仕様、ネイティブ項目・有効状態の判定、ボタンイベント経路を参考に適応しています。MIT通知を同梱します。
 - [Marketbuddy](https://github.com/PunishXIV/Marketbuddy): Chalkos、NightmareXIV and contributors、Apache-2.0。販売リスト上の数量設定の項目名・保存動作と、Lock/Unlock/IsLocked IPC契約を参照・使用します。
-- [Dagobert](https://github.com/SHOEGAZEssb/Dagobert): SHOEGAZEssb and contributors、AGPL-3.0。販売リストの行からメニューを開くUIコールバック契約を確認する参考資料として参照。実装コードはコピー・同梱していません。
 - [FFXIVClientStructs](https://github.com/aers/FFXIVClientStructs): aers and contributors、MIT。ゲームのUI・所持品・リテイナー構造体定義とUI呼び出しを使用。ホスト提供のライブラリを使用しDLLは同梱しません。
 - [Dalamud](https://github.com/goatcorp/Dalamud): goatcorp and contributors、AGPL-3.0。ホストAPI、UI、ライフサイクルを使用。DLLは同梱しません。
 

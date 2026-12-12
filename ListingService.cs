@@ -32,6 +32,7 @@ internal sealed unsafe class ListingService : IDisposable
     private Stock? requested;
     private ListingFrame? requestedFrame;
     private bool locked;
+    private bool sessionChecked;
     private readonly List<PriceCapture> captures = [];
     private sealed record PriceCapture(ListingFrame Before, Stock Source, int Quantity, int Price, double ConfirmedAt, double Deadline);
     private static double Now => (double)Stopwatch.GetTimestamp() / Stopwatch.Frequency;
@@ -75,12 +76,12 @@ internal sealed unsafe class ListingService : IDisposable
         try
         {
             if (!port.Visible("RetainerSellList")) return;
-            var source = port.ContextSource(inventory, slot, owner);
+            var source = port.ContextSource(inventory, slot, owner, out var frame);
             if (source == null) { Error(L.M("SourceUnavailable")); return; }
             Prices.SetCharacter(player.IsLoaded ? player.ContentId : 0);
             if (!Prices.TryGet(source.ItemId, out _)) { Error(L.M("NoPrice")); return; }
             requested = source;
-            requestedFrame = port.Read();
+            requestedFrame = frame;
             log.Information("Listing shortcut accepted for inventory {Inventory}, slot {Slot}", inventory, slot);
         }
         catch (Exception e) { Error(L.M("ShortcutTarget"), e); }
@@ -157,38 +158,48 @@ internal sealed unsafe class ListingService : IDisposable
     }
     public void Tick()
     {
+        // Both capture and shortcut handlers refresh the character before using prices.
+        // Logout is also observed independently. Keep polling while any session data matters.
+        var idle = !Busy && !locked && captures.Count == 0;
+        if (idle && sessionChecked && Prices.Count == 0) return;
         try
         {
             var character = player.IsLoaded ? player.ContentId : 0;
             Prices.SetCharacter(character);
+            sessionChecked = true;
             if (character == 0) { Stop(L.M("LoggedOut")); captures.Clear(); return; }
-            var frame = requested != null ? port.Read() : null;
-            ListingFrame? playerFrame = null, retainerFrame = null;
-            bool playerRead = false, retainerRead = false;
-            foreach (var capture in captures.ToArray())
+            if (idle) return;
+            var reads = new ListingReads(port);
+            for (var i = 0; i < captures.Count;)
             {
-                var fromRetainer = capture.Source.Inventory >= 10000;
-                if (fromRetainer && !retainerRead) { retainerFrame = port.Read(true); retainerRead = true; }
-                if (!fromRetainer && !playerRead) { playerFrame = port.Read(false); playerRead = true; }
-                var observed = fromRetainer ? retainerFrame : playerFrame;
-                if (Now >= capture.Deadline || observed == null || !ListingRules.SameSession(capture.Before, observed)) { captures.Remove(capture); continue; }
+                var capture = captures[i];
+                var observed = reads.Get(capture.Source.Inventory >= 10000);
+                if (Now >= capture.Deadline || observed == null || !ListingRules.SameSession(capture.Before, observed)) { captures.RemoveAt(i); continue; }
                 var item = ListingRules.ConfirmedPriceItem(capture.Before, observed, capture.Quantity, capture.Price, capture.Source);
-                if (item != null) { Prices.Remember(item.Value, capture.Price, capture.ConfirmedAt); captures.Remove(capture); }
+                if (item == null) { i++; continue; }
+                Prices.Remember(item.Value, capture.Price, capture.ConfirmedAt);
+                captures.RemoveAt(i);
             }
             if (requested is { } source)
             {
+                var frame = reads.Get(port.FromRetainer);
+                var original = requestedFrame;
                 requested = null;
+                requestedFrame = null;
                 if (recallBusy()) throw new LocalizedException(L.M("RecallBusy"));
                 if (port.Visible("RetainerSell")) throw new LocalizedException(L.M("ShortcutConflict"));
-                if (frame == null || requestedFrame == null || !ListingRules.SameSession(frame, requestedFrame) || !frame.Stock.Contains(source) || !Prices.TryGet(source.ItemId, out var price)) throw new LocalizedException(L.M("RequestChanged"));
+                if (frame == null || original == null || !ListingRules.SameSession(frame, original) || !frame.Stock.Contains(source) || !Prices.TryGet(source.ItemId, out var price)) throw new LocalizedException(L.M("RequestChanged"));
                 var limit = ReadLimit();
                 LockMarketbuddy();
                 port.DismissInitialMenu();
+                // Start reads again after IPC and UI callbacks, then waits for the first delay.
                 Run.Start(source.ItemId, source.Inventory >= 10000, price, limit, config.ListingDelaySeconds, Now);
             }
-            var wasRunning = Run.Running;
-            Run.Tick(Now);
-            if (wasRunning && !Run.Running) chat.Print($"[Retainer Listing Helper] {Run.Status}");
+            else if (Run.Running)
+            {
+                Run.Tick(Now, reads.Get(port.FromRetainer));
+                if (!Run.Running) chat.Print($"[Retainer Listing Helper] {Run.Status}");
+            }
             if (!Busy) UnlockMarketbuddy();
         }
         catch (Exception e) { Error(L.From(e), e); }

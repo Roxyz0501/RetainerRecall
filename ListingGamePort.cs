@@ -8,7 +8,7 @@ using Lumina.Excel.Sheets;
 
 namespace RetainerRecall;
 
-internal sealed unsafe class ListingGamePort(IGameGui gui, IPlayerState player, ICondition condition, IDataManager data) : IListingPort
+internal sealed unsafe class ListingGamePort(IGameGui gui, IPlayerState player, ICondition condition, IDataManager data) : IListingPort, IListingReader
 {
     public bool FromRetainer;
     public uint OwnerAddonId;
@@ -20,7 +20,8 @@ internal sealed unsafe class ListingGamePort(IGameGui gui, IPlayerState player, 
         {
             var framework = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework.Instance();
             return framework == null || framework->WindowInactive ||
-                new[] { "SelectYesno", "InputNumeric", "SelectString", "ItemSearchResult", "ItemHistory" }.Any(Visible);
+                Visible("SelectYesno") || Visible("InputNumeric") || Visible("SelectString") ||
+                Visible("ItemSearchResult") || Visible("ItemHistory");
         }
     }
     public bool Visible(string name) { var addon = gui.GetAddonByName<AtkUnitBase>(name); return addon != null && addon->IsVisible; }
@@ -46,6 +47,7 @@ internal sealed unsafe class ListingGamePort(IGameGui gui, IPlayerState player, 
             offers.Add(new(i, value->ItemId, (byte)value->Flags, value->Quantity, checked((long)manager->GetRetainerMarketPrice((short)i))));
         }
         List<Stock> stocks = [];
+        Lumina.Excel.ExcelSheet<Item>? items = null;
         foreach (var type in fromRetainer ? InventoryScopes.RetainerBags : InventoryScopes.PlayerItems)
         {
             var bag = manager->GetInventoryContainer(type);
@@ -55,7 +57,7 @@ internal sealed unsafe class ListingGamePort(IGameGui gui, IPlayerState player, 
                 var value = bag->GetInventorySlot(i);
                 if (value == null || value->IsSymbolic) return null;
                 if (value->ItemId == 0 || value->Quantity == 0) continue;
-                var row = data.GetExcelSheet<Item>().GetRowOrDefault(value->ItemId);
+                var row = (items ??= data.GetExcelSheet<Item>()).GetRowOrDefault(value->ItemId);
                 if (value->Quantity < 0 || value->Slot != i || row == null) return null;
                 stocks.Add(new((int)type, i, value->ItemId, (byte)value->Flags, value->Quantity, checked((int)row.Value.StackSize)));
             }
@@ -63,12 +65,13 @@ internal sealed unsafe class ListingGamePort(IGameGui gui, IPlayerState player, 
         return new(player.ContentId, retainers->LastSelectedRetainerId, (nint)window, stocks.ToArray(), offers.ToArray(), market->Size);
     }
 
-    public Stock? ContextSource(InventoryType inventory, int slot, uint ownerId)
+    public Stock? ContextSource(InventoryType inventory, int slot, uint ownerId, out ListingFrame? frame)
     {
+        frame = null;
         var agent = AgentInventoryContext.Instance();
         if (agent == null || !AllowedInventory(inventory) || agent->TargetInventoryId != inventory || agent->TargetInventorySlotId != slot || agent->OwnerAddonId != ownerId) return null;
         FromRetainer = InventoryScopes.RetainerBags.Contains(agent->TargetInventoryId);
-        var frame = Read();
+        frame = Read();
         if (frame == null) return null;
         var source = frame.Stock.SingleOrDefault(x => x.Inventory == (int)agent->TargetInventoryId && x.Slot == agent->TargetInventorySlotId);
         if (source == null || agent->TargetInventorySlot == null || agent->TargetInventorySlot->ItemId != source.ItemId) return null;

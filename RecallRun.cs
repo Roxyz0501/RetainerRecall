@@ -9,6 +9,8 @@ public interface IRecallPort
     bool IsBusy { get; }
     bool HasSpace(Destination destination);
     long Count(Destination destination, Listing listing);
+    (bool Space, long Count) InspectDestination(Destination destination, Listing listing) =>
+        HasSpace(destination) ? (true, Count(destination, listing)) : (false, -1);
     void OpenRecallMenu(Listing listing);
     bool SelectRecall(Destination destination, Listing listing);
     void ResetMenu();
@@ -67,16 +69,19 @@ public sealed class RecallRun(IRecallPort port)
         {
             if (waitingMenu)
             {
-                if (!current.Listings.SequenceEqual(expected.Listings)) { Stop(L.M("MenuStockChanged")); return; }
+                if (!current.Listings.AsSpan().SequenceEqual(expected.Listings)) { Stop(L.M("MenuStockChanged")); return; }
                 if (now >= deadline) { Stop(L.M("RecallMenuTimeout")); return; }
                 if (now < nextAt) return;
-                if (!port.HasSpace(destination)) { Stop(L.M("SpaceLost")); return; }
-                if (port.Count(destination, pending) != beforeCount) { Stop(L.M("DestinationChanged")); return; }
+                var check = port.InspectDestination(destination, pending);
+                if (!check.Space) { Stop(L.M("SpaceLost")); return; }
+                if (check.Count != beforeCount) { Stop(L.M("DestinationChanged")); return; }
                 if (port.SelectRecall(destination, pending)) { waitingMenu = false; deadline = now + 15; }
                 return;
             }
-            var remaining = expected.Listings.Where(x => x != pending).ToArray();
-            if (current.Listings.SequenceEqual(remaining) && port.Count(destination, pending) == beforeCount + pending.Quantity)
+            // Only the first slot may be pending. Keep the exact order of every other row.
+            var remaining = expected.Listings.AsSpan(1);
+            var removed = current.Listings.AsSpan().SequenceEqual(remaining);
+            if (removed && port.Count(destination, pending) == beforeCount + pending.Quantity)
             {
                 Completed++;
                 expected = current;
@@ -87,16 +92,17 @@ public sealed class RecallRun(IRecallPort port)
                 if (remaining.Length == 0) Stop(L.M("RecallDone", Completed));
                 return;
             }
-            if (!current.Listings.SequenceEqual(expected.Listings) && !current.Listings.SequenceEqual(remaining))
+            if (!removed && !current.Listings.AsSpan().SequenceEqual(expected.Listings))
             { Stop(L.M("RecallUnexpected")); return; }
             if (now >= deadline) Stop(L.M("RecallTimeout"));
             return;
         }
-        if (!current.Listings.SequenceEqual(expected.Listings)) { Stop(L.M("RecallStockChanged")); return; }
+        if (!current.Listings.AsSpan().SequenceEqual(expected.Listings)) { Stop(L.M("RecallStockChanged")); return; }
         if (now < nextAt) return;
-        if (!port.HasSpace(destination)) { Stop(L.M("NoDestination")); return; }
+        var initial = port.InspectDestination(destination, current.Listings[0]);
+        if (!initial.Space) { Stop(L.M("NoDestination")); return; }
         pending = current.Listings[0];
-        beforeCount = port.Count(destination, pending);
+        beforeCount = initial.Count;
         if (beforeCount < 0) { Stop(L.M("DestinationUnreadable")); return; }
         deadline = now + 5;
         nextAt = now + 0.2;

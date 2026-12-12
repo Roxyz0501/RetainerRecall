@@ -49,21 +49,66 @@ public static class ListingRules
         after.Offers.Except(before.Offers).Single() is var added && added.ItemId == item.ItemId && added.Flags == item.Flags && added.Quantity == quantity && added.Price == price;
     public static bool HasExpectedStockChange(ListingFrame before, ListingFrame after, Stock source, int quantity)
     {
-        var expected = before.Stock.Select(x => x == source ? x with { Quantity = x.Quantity - quantity } : x).Where(x => x.Quantity > 0);
-        return expected.SequenceEqual(after.Stock);
+        if (quantity <= 0 || source.Quantity < quantity ||
+            after.Stock.Length != before.Stock.Length - (source.Quantity == quantity ? 1 : 0)) return false;
+        var index = 0;
+        var found = false;
+        foreach (var old in before.Stock)
+        {
+            if (old == source)
+            {
+                if (found) return false;
+                found = true;
+                if (source.Quantity == quantity) continue;
+                var changed = after.Stock[index++];
+                if (changed.Inventory != source.Inventory || changed.Slot != source.Slot ||
+                    changed.ItemId != source.ItemId || changed.Flags != source.Flags ||
+                    changed.StackSize != source.StackSize || changed.Quantity != source.Quantity - quantity) return false;
+            }
+            else if (index >= after.Stock.Length || after.Stock[index++] != old) return false;
+        }
+        return found;
     }
     public static uint? ConfirmedPriceItem(ListingFrame before, ListingFrame after, int quantity, int price, Stock? source = null)
     {
-        if (!SameSession(before, after) || quantity <= 0 || price <= 0) return null;
+        if (!SameSession(before, after) || quantity <= 0 || price <= 0 || after.Offers.Length != before.Offers.Length + 1) return null;
         // An offer update alone can be a price edit or an unrelated server update.
         // Require one new offer and the exact source-slot decrement, just as automation does.
-        foreach (var candidate in source == null ? before.Stock : new[] { source })
+        if (source != null)
+            return HasExpectedAddition(before, after, source, quantity, price) &&
+                HasExpectedStockChange(before, after, source, quantity) ? source.ItemId : null;
+        foreach (var candidate in before.Stock)
         {
-            if (candidate.Quantity < quantity || !before.Stock.Contains(candidate)) continue;
+            if (candidate.Quantity < quantity) continue;
             if (HasExpectedAddition(before, after, candidate, quantity, price) &&
                 HasExpectedStockChange(before, after, candidate, quantity)) return candidate.ItemId;
         }
         return null;
+    }
+}
+
+internal interface IListingReader
+{
+    ListingFrame? Read(bool fromRetainer);
+}
+
+// One observation per scope within the read-only part of a single Tick.
+// A failed read also belongs to this tick. Never retry it before deciding to stop.
+internal ref struct ListingReads(IListingReader reader)
+{
+    private ListingFrame? player, retainer;
+    private bool playerRead, retainerRead;
+
+    public ListingFrame? Get(bool fromRetainer)
+    {
+        ref var frame = ref (fromRetainer ? ref retainer : ref player);
+        ref var read = ref (fromRetainer ? ref retainerRead : ref playerRead);
+        if (!read)
+        {
+            frame = reader.Read(fromRetainer);
+            read = true;
+        }
+        return frame;
     }
 }
 
@@ -112,24 +157,29 @@ public sealed class ListingRun(IListingPort port)
     public void Tick(double now)
     {
         if (!Running || before == null) return;
-        var current = port.Read();
+        Tick(now, port.Read());
+    }
+    internal void Tick(double now, ListingFrame? current)
+    {
+        if (!Running || before == null) return;
         if (current == null || !ListingRules.SameSession(before, current)) { Stop(L.M("ListingSessionChanged")); return; }
         if (port.Interference) { Stop(L.M("ListingInterference")); return; }
         if (State == Stage.Acknowledge)
         {
             var added = ListingRules.HasExpectedAddition(before, current, source!, quantity, price);
-            var removed = ListingRules.HasExpectedStockChange(before, current, source!, quantity);
+            var unchanged = before.Stock.AsSpan().SequenceEqual(current.Stock);
+            var removed = !unchanged && ListingRules.HasExpectedStockChange(before, current, source!, quantity);
             if (added && removed)
             {
                 Completed++; before = current; source = null; State = Stage.Delay; next = now + delay;
                 Status = L.M("ListingProgress", Completed, price);
             }
-            else if ((!added && !before.Offers.SequenceEqual(current.Offers)) || (!removed && !before.Stock.SequenceEqual(current.Stock)))
+            else if ((!added && !before.Offers.AsSpan().SequenceEqual(current.Offers)) || (!removed && !unchanged))
                 Stop(L.M("UnexpectedStock"));
             else if (now >= deadline) Stop(L.M("ListingTimeout"));
             return;
         }
-        if (!before.Offers.SequenceEqual(current.Offers) || !before.Stock.SequenceEqual(current.Stock)) { Stop(L.M("StockChanged")); return; }
+        if (!before.Offers.AsSpan().SequenceEqual(current.Offers) || !before.Stock.AsSpan().SequenceEqual(current.Stock)) { Stop(L.M("StockChanged")); return; }
         if (now < next) return;
         if (State != Stage.Delay && now >= deadline) { Stop(L.M("DialogTimeout")); return; }
         switch (State)
@@ -143,7 +193,7 @@ public sealed class ListingRun(IListingPort port)
                 port.OpenMenu(source);
                 break;
             case Stage.Menu:
-                if (port.SelectSale(source!)) { State = Stage.Dialog; deadline = now + 10; next = now + 0.2; }
+                if (port.SelectSale(source!) && State == Stage.Menu) { State = Stage.Dialog; deadline = now + 10; next = now + 0.2; }
                 break;
             case Stage.Dialog:
                 var dialog = port.Dialog(source!);
@@ -151,6 +201,7 @@ public sealed class ListingRun(IListingPort port)
                 if (quantity > dialog.MaxQuantity || price > dialog.MaxPrice) { Stop(L.M("GameLimit")); return; }
                 dialogAddress = dialog.Address;
                 port.Fill(source!, dialog, quantity, price);
+                if (State != Stage.Dialog) return;
                 State = Stage.Verify; next = now + 0.3;
                 break;
             case Stage.Verify:

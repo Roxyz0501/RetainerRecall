@@ -11,8 +11,19 @@ internal sealed unsafe class GamePort(IGameGui gui, IPlayerState player, IDataMa
     private nint ownedMenu;
     private int ownedRow = -1;
     public AtkUnitBase* Window => gui.GetAddonByName<AtkUnitBase>("RetainerSellList");
-    public bool IsBusy => new[] { "ContextMenu", "InventoryContext", "SelectYesno", "InputNumeric", "RetainerSell", "SelectString" }
-        .Any(name => { var addon = gui.GetAddonByName<AtkUnitBase>(name); return addon != null && addon->IsVisible && !(name == "ContextMenu" && (nint)addon == ownedMenu); });
+    private static readonly string[] ConflictingWindows = ["ContextMenu", "InventoryContext", "SelectYesno", "InputNumeric", "RetainerSell", "SelectString"];
+    public bool IsBusy
+    {
+        get
+        {
+            foreach (var name in ConflictingWindows)
+            {
+                var addon = gui.GetAddonByName<AtkUnitBase>(name);
+                if (addon != null && addon->IsVisible && !(name == "ContextMenu" && (nint)addon == ownedMenu)) return true;
+            }
+            return false;
+        }
+    }
 
     public Snapshot? Read()
     {
@@ -56,26 +67,33 @@ internal sealed unsafe class GamePort(IGameGui gui, IPlayerState player, IDataMa
         return free;
     }
 
-    public long Count(Destination target, Listing listing)
+    public long Count(Destination target, Listing listing) => InspectDestination(target, listing).Count;
+
+    public (bool Space, long Count) InspectDestination(Destination target, Listing listing)
     {
         var manager = InventoryManager.Instance();
-        if (manager == null) return -1;
+        if (manager == null) return (false, -1);
         long count = 0;
+        var free = false;
         // The normal menu may return equipment to the Armoury Chest according to game settings.
         // Count both possible destinations, including when a full chest falls back to player bags.
         var destinations = target == Destination.Player ? InventoryScopes.PlayerItems : InventoryScopes.RetainerBags;
-        foreach (var bag in destinations.Append(target == Destination.Player ? InventoryType.Crystals : InventoryType.RetainerCrystals))
+        var crystals = target == Destination.Player ? InventoryType.Crystals : InventoryType.RetainerCrystals;
+        for (var page = 0; page <= destinations.Length; page++)
         {
+            var bag = page == destinations.Length ? crystals : destinations[page];
+            var ordinaryBag = Bags(target).AsSpan().Contains(bag);
             var container = manager->GetInventoryContainer(bag);
-            if (!Valid(container)) return -1;
+            if (!Valid(container)) return (free && !ordinaryBag, -1);
             for (var i = 0; i < container->Size; i++)
             {
                 var item = container->GetInventorySlot(i);
-                if (item == null || item->IsSymbolic) return -1;
+                if (item == null || item->IsSymbolic) return (free && !ordinaryBag, -1);
+                if (ordinaryBag && item->ItemId == 0) free = true;
                 if (item->ItemId == listing.ItemId && (byte)item->Flags == listing.Flags) count += item->Quantity;
             }
         }
-        return count;
+        return (free, count);
     }
 
     private void Validate(Listing listing)

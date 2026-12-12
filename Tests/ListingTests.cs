@@ -116,9 +116,49 @@ static class ListingTests
         (p, r) = Create(); Start(r); Send(r); r.Stop(); Start(r); check(!r.Running, "cancelled confirmation cannot be immediately restarted");
         (p, r) = Create(); r.Start(100, false, 0, 99, 1, 0); check(!r.Running, "zero saved price cannot start listing");
         (p, r) = Create(); r.Start(100, false, 275, 0, 1, 0); check(!r.Running, "invalid stack limit cannot start listing");
+
+        (p, r) = Create(); Start(r); Send(r);
+        var reads = new ListingReads(p);
+        var observed = reads.Get(false);
+        check(observed == reads.Get(false) && p.PlayerReads == 1, "same-frame player observations share one scan");
+        check(reads.Get(true) == null && reads.Get(true) == null && p.RetainerReads == 1,
+            "unavailable retainer scope stays separate and is not retried in the frame");
+        var fullReads = p.FullReads;
+        r.Tick(2.1, reads.Get(false));
+        check(p.PlayerReads == 1 && p.FullReads == fullReads && r.Running && p.Confirms == 1,
+            "price observation and pending listing use the same scan without a second confirm");
+        p.Frame = p.Frame! with { Stock = [PostingPort.Item with { Quantity = 21 }] };
+        reads = new ListingReads(p);
+        r.Tick(2.2, reads.Get(false));
+        check(p.PlayerReads == 2 && r.Completed == 0 && r.Running, "new frame observes stock-first update and waits for market");
+        p.Frame = p.Frame with { Offers = [new(0, 100, 0, 99, 275)] };
+        reads = new ListingReads(p);
+        r.Tick(2.3, reads.Get(false));
+        check(p.PlayerReads == 3 && r.Completed == 1 && p.Confirms == 1, "stock-first update completes once after offer arrives");
+        (p, r) = Create(); Start(r); r.Tick(1, null);
+        check(!r.Running && p.FullReads == 1 && p.Opens == 0, "failed shared read stops without a fallback rescan");
+        (p, r) = Create(); Start(r); p.OnSelect = () => r.Stop(); Send(r);
+        check(!r.Running && p.Fills == 0 && p.Confirms == 0, "closing during menu selection stays stopped");
+        (p, r) = Create(); Start(r); p.OnFill = () => r.Stop(); Send(r);
+        check(!r.Running && p.Fills == 1 && p.Confirms == 0, "closing during input prevents confirmation");
+
+        var initial = baseline with { Stock = [small, full, other] };
+        var fewer = full with { Quantity = 31 };
+        var updated = initial with { Stock = [small, fewer, other], Offers = [new(4, 100, 1, 99, 275)] };
+        check(ListingRules.ConfirmedPriceItem(initial, updated, 99, 275, full) == 100, "middle stack exact decrement accepted");
+        foreach (var mismatch in new[] { fewer with { Flags = 0 }, fewer with { ItemId = 101 },
+            fewer with { Inventory = 10000 }, fewer with { Slot = 4 }, fewer with { StackSize = 99 }, fewer with { Quantity = 32 } })
+            check(ListingRules.ConfirmedPriceItem(initial, updated with { Stock = [small, mismatch, other] }, 99, 275, full) == null,
+                "changed source identity or amount rejected " + mismatch);
+        check(ListingRules.HasExpectedStockChange(initial, initial with { Stock = [small, other] }, full, 130),
+            "consumed middle stack leaves the original neighbors");
+        check(!ListingRules.HasExpectedStockChange(initial, initial with { Stock = [other, small] }, full, 130),
+            "reordered neighbors cannot acknowledge a sale");
+        check(!ListingRules.HasExpectedStockChange(initial, initial, full with { Slot = 7 }, 99),
+            "absent source is never a decrement");
     }
 
-    sealed class PostingPort : IListingPort
+    sealed class PostingPort : IListingPort, IListingReader
     {
         public static readonly Stock Item = new(0, 0, 100, 0, 120, 999);
         public ListingFrame? Frame = new(1, 1, 1, [Item], [], 20);
@@ -127,11 +167,18 @@ static class ListingTests
         public int MaxQuantity = 999, MaxPrice = 999999999;
         public bool MenuReady = true, DialogReady = true;
         public Stock? LastSource;
-        public ListingFrame? Read() => Frame;
+        public int FullReads, PlayerReads, RetainerReads;
+        public Action? OnSelect, OnFill;
+        public ListingFrame? Read() { FullReads++; return Frame; }
+        public ListingFrame? Read(bool retainer)
+        {
+            if (retainer) { RetainerReads++; return null; }
+            PlayerReads++; return Frame;
+        }
         public void OpenMenu(Stock source) { LastSource = source; Opens++; }
-        public bool SelectSale(Stock source) { if (!MenuReady) return false; Selects++; return true; }
+        public bool SelectSale(Stock source) { if (!MenuReady) return false; Selects++; OnSelect?.Invoke(); return true; }
         public SaleDialog? Dialog(Stock source) => DialogReady ? new(1, Quantity, Price, MaxQuantity, MaxPrice) : null;
-        public void Fill(Stock source, SaleDialog dialog, int quantity, int price) { Quantity = quantity; Price = price; Fills++; }
+        public void Fill(Stock source, SaleDialog dialog, int quantity, int price) { Quantity = quantity; Price = price; Fills++; OnFill?.Invoke(); }
         public void Confirm(Stock source, SaleDialog dialog, int quantity, int price) => Confirms++;
     }
 }

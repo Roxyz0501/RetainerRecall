@@ -13,6 +13,7 @@ unsafe class Program
     static void Check(bool value, string label) { if (!value) throw new Exception(label); Console.WriteLine("PASS " + label); }
     static void Main(string[] args)
     {
+        if (args is ["--frames"]) { FrameChecks.Run(); return; }
         string Source(string name) { using var r = new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("Contract." + name)!); return r.ReadToEnd(); }
         var pluginSource = Source("Plugin.cs");
         var helperSource = Source("StandardPluginTabs.cs");
