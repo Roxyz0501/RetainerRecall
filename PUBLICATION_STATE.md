@@ -1,5 +1,12 @@
 # Publication state
 
+## 2026-12-12 — Retainer Listing Helper 1.0.0.5
+
+- Source [7a9ed73](https://github.com/Roxyz0501/RetainerRecall/commit/7a9ed73f3dee0c8c5b0289a09eb456fc4a698a3c) and [stable Release](https://github.com/Roxyz0501/RetainerRecall/releases/tag/v1.0.0.5). Public repository and PNG returned HTTP 200. The [ZIP](https://github.com/Roxyz0501/RetainerRecall/releases/download/v1.0.0.5/RetainerRecall-1.0.0.5.zip) downloaded anonymously matched the tested package, 563645 bytes, SHA-256 `D36CD9F42B8F3DD8EF51E15F61292F5C47B4A1DB0C0324A46A026CE3469A7D91`. DLL and manifest both report 1.0.0.5, API 15.
+- Shared index [58b0924](https://github.com/Roxyz0501/DalamudPluginRepo/commit/58b09247d704d8015092cbd042d208b0cf4fa582) used the latest blob SHA and retained all 18 other entries. Pinned and current main entries verified for version and all three ZIP links. The ordinary raw URL briefly returned cached 1.0.0.4.
+- Empty idle checks use zero player reads after initialization. Saved prices retain the two session checks. With synthetic snapshots, pending recall and listing comparisons dropped from 288 and 272 bytes per tick to zero. The 13 protected files and link targets matched the initial hashes. See [measurement conditions](https://github.com/Roxyz0501/RetainerRecall/blob/7a9ed73f3dee0c8c5b0289a09eb456fc4a698a3c/VALIDATION_PERFORMANCE.md).
+- Release rebuild passed with zero warnings or errors. All 261 checks passed. No live-client test, installed DLL replacement or production configuration changes.
+
 ## 2026-11-23 version 1.0.0.4 published
 
 - Adopted canonical StandardPluginInfo.cs/StandardPluginTabs.cs and specification unchanged. One optional dependency: Marketbuddy (quantity configuration and pricing lock IPC); no required dependency, no AutoRetainer/runtime library misclassification.
