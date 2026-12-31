@@ -1,5 +1,14 @@
 # Publication state
 
+## 2027-01-01 — Retainer Listing Helper 1.1.0.0
+
+- Published 03:58:27 JST. [Source](https://github.com/Roxyz0501/RetainerRecall/commit/552ceb8a31cf73ddc964c1bd08a96571b07098a2), [Release](https://github.com/Roxyz0501/RetainerRecall/releases/tag/v1.1.0.0) and [ZIP](https://github.com/Roxyz0501/RetainerRecall/releases/download/v1.1.0.0/RetainerRecall-1.1.0.0.zip). Source and tag match the tested tree `5313ac0da723c088f4a6836f59230b8d0f763137`. Stable, Dalamud API 15, 512 × 512 original icon.
+- AutoRetainer postprocessing can list registered player-bag items during regular and multi-mode visits. Marketbuddy supplies the price policy. Full retainers are skipped, failed price lookups get up to three attempts, and consecutive stacks share the price within a visit. Normal manual operations remain available separately.
+- [Validation](https://github.com/Roxyz0501/RetainerRecall/blob/v1.1.0.0/VALIDATION_PATROL.md). Locked Release rebuild with zero warnings or errors. 350 offline checks passed, including 55 native and IPC checks. UI tests used real game sheets in an isolated host. Live game posting and multi-character unattended visits have not been exercised.
+- Public source, PNG and anonymous ZIP returned HTTP 200. All nine archive members matched the build and package sources. ZIP 585,476 bytes, SHA-256 `9D27A245C639974E8FCBF6DCCD046D880E0679865A6549F752804F57AB7200C8` matched GitHub. Packaged DLL SHA-256 `1FA023057F1C6B3E4B0466EED43D6A9CA3CEC5280F6FCBF5F623106E74818368`.
+- [Shared index commit](https://github.com/Roxyz0501/DalamudPluginRepo/commit/41e38b4d78e33ef47334074af3945f2ce471258a) changed only RetainerRecall, preserving 24 other entries. Connector main, pinned raw and refs/heads/main returned the verified index blob `97c142fd0f93879b6a8c43177e818f3151da0b4c`, one visible stable 1.1.0.0 entry, matching source metadata and all three ZIP URLs.
+- At 04:05:04 JST the ordinary anonymous `/main/repo.json` returned HTTP 200 with the same verified blob. It contained exactly one RetainerRecall entry at 1.1.0.0, API 15 and all three download links to the verified release asset.
+
 ## 2026-12-12 — Retainer Listing Helper 1.0.0.5
 
 - Source [7a9ed73](https://github.com/Roxyz0501/RetainerRecall/commit/7a9ed73f3dee0c8c5b0289a09eb456fc4a698a3c) and [stable Release](https://github.com/Roxyz0501/RetainerRecall/releases/tag/v1.0.0.5). Public repository and PNG returned HTTP 200. The [ZIP](https://github.com/Roxyz0501/RetainerRecall/releases/download/v1.0.0.5/RetainerRecall-1.0.0.5.zip) downloaded anonymously matched the tested package, 563645 bytes, SHA-256 `D36CD9F42B8F3DD8EF51E15F61292F5C47B4A1DB0C0324A46A026CE3469A7D91`. DLL and manifest both report 1.0.0.5, API 15.
