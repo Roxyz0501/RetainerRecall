@@ -52,6 +52,8 @@ r.Start(Destination.Player, 1, 0); r.Tick(1); r.Tick(1.3);
 p.S = p.S with { Listings = [third, FakePort.B] }; p.CountValue = 3; r.Tick(1.4);
 Check(!r.Running && r.Completed == 0 && p.Moves == 1, "reordered remaining market rows stop retrieval");
 ListingTests.Run(Check);
+PatrolQuoteTests.Run(Check);
+PatrolListingTests.Run(Check);
 LocalizationTests.Run(Check);
 Console.WriteLine($"{passed} checks passed");
 

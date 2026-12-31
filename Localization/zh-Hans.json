@@ -115,5 +115,20 @@
   "SupportRecipient": "支持对象：Roxyz0501",
   "SettingsTab": "设置",
   "ConfigSaveFailed": "无法保存设置。每60秒重试，连续失败3次后停止。请检查权限及可用空间，然后重新加载插件。未保存的设置可能丢失。",
-  "ConfigRecovered": "已从有效备份恢复设置。下次保存时将单独保留损坏的设置。"
+  "ConfigRecovered": "已从有效备份恢复设置。下次保存时将单独保留损坏的设置。",
+  "PatrolTab": "AutoRetainer",
+  "PatrolEnable": "轮转访问雇员时自动上架已登记的物品",
+  "PatrolHelp": "检查玩家的四页背包。价格遵循 Marketbuddy 设置，20 个出售栏位均已占用的雇员将被跳过。",
+  "PatrolPickBag": "从背包选择",
+  "PatrolBagsEmpty": "背包内没有可上架的物品。",
+  "PatrolBagsUnavailable": "无法读取背包。请登录后重新打开。",
+  "PatrolItemId": "物品 ID",
+  "PatrolNotMarketable": "此 ID 没有对应的可上架物品。",
+  "PatrolAlreadyAdded": "已登记",
+  "PatrolAdd": "登记物品",
+  "PatrolRegistered": "已登记物品（{0} 件）",
+  "PatrolRemove": "移除",
+  "PatrolProgress": "正在查询市场价格…",
+  "PatrolPriceFailed": "尝试三次后仍未能获取单价，已跳过物品 {0}。",
+  "PatrolProviderUnavailable": "无法使用 Marketbuddy 定价。请确认插件已启用且设置已保存。"
 }

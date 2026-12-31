@@ -115,5 +115,20 @@
   "SupportRecipient": "支持對象：Roxyz0501",
   "SettingsTab": "設定",
   "ConfigSaveFailed": "無法儲存設定。每60秒重試，連續失敗3次後停止。請檢查權限及可用空間，然後重新載入外掛程式。未儲存的設定可能遺失。",
-  "ConfigRecovered": "已從有效備份還原設定。下次儲存時將另行保留損壞的設定。"
+  "ConfigRecovered": "已從有效備份還原設定。下次儲存時將另行保留損壞的設定。",
+  "PatrolTab": "AutoRetainer",
+  "PatrolEnable": "巡迴拜訪雇員時自動上架已登錄的物品",
+  "PatrolHelp": "檢查玩家的四頁背包。價格依照 Marketbuddy 設定，20 個出售欄位皆已用完的雇員會被略過。",
+  "PatrolPickBag": "從背包選擇",
+  "PatrolBagsEmpty": "背包內沒有可上架的物品。",
+  "PatrolBagsUnavailable": "無法讀取背包。請登入後重新開啟。",
+  "PatrolItemId": "物品 ID",
+  "PatrolNotMarketable": "此 ID 沒有對應的可上架物品。",
+  "PatrolAlreadyAdded": "已登錄",
+  "PatrolAdd": "登錄物品",
+  "PatrolRegistered": "已登錄物品（{0} 件）",
+  "PatrolRemove": "移除",
+  "PatrolProgress": "正在查詢市場價格…",
+  "PatrolPriceFailed": "嘗試三次後仍無法取得單價，已略過物品 {0}。",
+  "PatrolProviderUnavailable": "無法使用 Marketbuddy 定價。請確認外掛程式已啟用且設定已儲存。"
 }

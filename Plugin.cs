@@ -11,7 +11,7 @@ using Roxyz0501.Dalamud.CommonUi;
 
 namespace RetainerRecall;
 
-public sealed unsafe class Plugin : IDalamudPlugin
+public sealed unsafe partial class Plugin : IDalamudPlugin
 {
     private readonly IDalamudPluginInterface pi;
     private readonly ICommandManager commands;
@@ -26,6 +26,8 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private readonly GamePort port;
     private readonly RecallRun run;
     private readonly ListingService listing;
+    private readonly PatrolVisit patrol;
+    private readonly IDataManager data;
     private readonly LocalizedFonts fonts;
     private readonly StandardPluginInfo info = new(PluginDependencies.Items);
     private readonly List<CommandInfo> commandInfos = [];
@@ -34,10 +36,10 @@ public sealed unsafe class Plugin : IDalamudPlugin
     private bool stopRequested;
     private static double Now => (double)Stopwatch.GetTimestamp() / Stopwatch.Frequency;
 
-    public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IAddonLifecycle lifecycle, IGameGui gui, IPlayerState player, IPluginLog log, IKeyState keys, IClientState client, IChatGui chat, ICondition condition, IDataManager data, IGameInteropProvider interop)
+    public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IAddonLifecycle lifecycle, IGameGui gui, IPlayerState player, IPluginLog log, IKeyState keys, IClientState client, IChatGui chat, ICondition condition, IDataManager data, IGameInteropProvider interop, IMarketBoard market)
     {
         this.pi = pi; this.commands = commands; this.framework = framework; this.lifecycle = lifecycle; this.log = log; this.chat = chat;
-        this.client = client;
+        this.client = client; this.data = data;
         persistence = new(new ConfigurationFile(pi.ConfigFile.FullName), () => Now,
             e => { log.Error(e, "Configuration save failed"); chat.PrintError(L.T("ConfigSaveFailed")); });
         config = persistence.Config;
@@ -55,6 +57,10 @@ public sealed unsafe class Plugin : IDalamudPlugin
         port = new(gui, player, data);
         run = new(port);
         listing = new(pi, lifecycle, keys, player, client, gui, chat, log, condition, data, interop, config, () => run.Running || requested != null);
+        patrol = new(pi, gui, player, condition, data, log, listing.EligibleForPatrol, () => listing.BeginPatrol(market),
+            () => listing.Run.Running, () => { if (listing.Run.Running) listing.Stop(); },
+            () => config.EnablePatrolListing && config.PatrolItemIds.Count > 0);
+        listing.VisitActive = () => patrol.Active;
         foreach (var command in new[] { "/retainerlisting", "/retainerrecall" })
         {
             var info = new CommandInfo((_, args) => { if (args.Trim().Equals("stop", StringComparison.OrdinalIgnoreCase)) stopRequested = true; else settings = true; }) { HelpMessage = L.T("CommandHelp") };
@@ -74,7 +80,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         if (!float.IsFinite(button.Offset.X) || !float.IsFinite(button.Offset.Y)) button.Offset = new(8, 8);
     }
     private void Open() => settings = true;
-    private void Logout(int type, int code) => persistence.Flush();
+    private void Logout(int type, int code) { patrol.Stop(); persistence.Flush(); }
     private void Closed(AddonEvent type, AddonArgs args) { requested = null; run.Stop(L.M("RecallClosed")); }
     private void Update(IFramework _)
     {
@@ -83,11 +89,13 @@ public sealed unsafe class Plugin : IDalamudPlugin
         persistence.Tick();
         try
         {
-            if (stopRequested) { run.Stop(); listing.Stop(); requested = null; stopRequested = false; }
+            if (stopRequested) { patrol.Stop(); run.Stop(); listing.Stop(); requested = null; stopRequested = false; }
+            if (patrol.Active && !config.EnablePatrolListing) patrol.Stop();
+            patrol.Tick();
             if (requested is { } target)
             {
                 requested = null;
-                if (!listing.Busy)
+                if (!listing.Busy && !patrol.Active)
                 {
                     run.Start(target, (target == Destination.Player ? config.Player : config.Retainer).DelaySeconds, Now);
                     if (!run.Running) ReportRecall();
@@ -98,7 +106,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
             if (wasRunning && !run.Running) ReportRecall();
             listing.Tick();
         }
-        catch (Exception e) { run.Stop(L.M("ErrorStopped", L.From(e))); listing.Stop(); chat.PrintError($"[Retainer Listing Helper] {run.Status}"); log.Error(e, "Retainer Listing Helper stopped"); }
+        catch (Exception e) { run.Stop(L.M("ErrorStopped", L.From(e))); patrol.Stop(); listing.Stop(); chat.PrintError($"[Retainer Listing Helper] {run.Status}"); log.Error(e, "Retainer Listing Helper stopped"); }
     }
 
     private void ReportRecall()
@@ -114,7 +122,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         ImGui.SetNextWindowBgAlpha(0.94f);
         if (ImGui.Begin($"##RetainerRecall{target}", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoFocusOnAppearing))
         {
-            ImGui.BeginDisabled(run.Running || requested != null || listing.Busy);
+            ImGui.BeginDisabled(run.Running || requested != null || listing.Busy || patrol.Active);
             if (ImGui.Button(target == Destination.Player ? L.Label("ToPlayer") : L.Label("ToRetainer"))) requested = target;
             ImGui.EndDisabled();
         }
@@ -151,6 +159,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
                     if (run.Running && ImGui.Button(L.Label("StopRecall"))) stopRequested = true;
                     ImGui.EndTabItem();
                 }
+                DrawPatrolSettingsTab();
                 StandardPluginTabs.DrawStandardTrailingTabs(
                     L.T("SettingsTab"), "Settings", DrawSettings,
                     L.T("LanguageSettings"), DrawLanguageSettings,
@@ -232,7 +241,7 @@ public sealed unsafe class Plugin : IDalamudPlugin
         pi.UiBuilder.OpenMainUi -= Open;
         commands.RemoveHandler("/retainerrecall");
         commands.RemoveHandler("/retainerlisting");
-        try { run.Stop(); listing.Dispose(); }
+        try { run.Stop(); try { patrol.Dispose(); } finally { listing.Dispose(); } }
         finally { try { persistence.Dispose(); } finally { fonts.Dispose(); } }
     }
 
@@ -258,5 +267,11 @@ public sealed unsafe class Plugin : IDalamudPlugin
         ImGui.TextWrapped(listing.Run.Status.ToString());
         if (listing.Busy && ImGui.Button(L.Label("StopListing"))) stopRequested = true;
         ImGui.TextWrapped(L.T("ListingHint"));
+    }
+
+    private void DrawPatrolStatus()
+    {
+        ImGui.TextWrapped(listing.Run.Status.ToString());
+        if (patrol.Active && ImGui.Button(L.Label("StopListing"))) stopRequested = true;
     }
 }

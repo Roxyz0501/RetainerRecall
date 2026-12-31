@@ -26,11 +26,13 @@ unsafe class Program
         Check(settingsAt >= 0 && settingsAt < infoAt && infoAt < languageAt && languageAt < supportAt, "shared tabs ordered Settings, Information, Language settings, Support");
         Check(pluginSource.Contains("PluginDependencies.Items.Length == 0 ? null") && helperSource.Contains("drawInfo != null &&"), "zero definitions hide Information, independently of installation state");
         var output = Path.GetFullPath(args.Length > 0 ? args[0] : "artifacts"); Directory.CreateDirectory(output);
+        using var game = args.Length > 1 ? new Lumina.GameData(args[1]) : null;
+        var realData = game == null ? null : new TestGameData(game);
         Dummy.ConfigPath = Path.Combine(Path.GetTempPath(), "RetainerRecall-ui-" + Guid.NewGuid().ToString("N"), "config.json");
         Directory.CreateDirectory(Path.GetDirectoryName(Dummy.ConfigPath)!);
         File.WriteAllText(Dummy.ConfigPath, ConfigurationFile.Encode(Dummy.Config));
         ImGui.CreateContext(); var io = ImGui.GetIO(); io.DisplaySize = new(1440, 900); io.DeltaTime = 1f / 60; io.ConfigInputTrickleEventQueue = false;
-        using (var plugin = new Plugin(Stub<IDalamudPluginInterface>(), Stub<ICommandManager>(), Stub<IFramework>(), Stub<IAddonLifecycle>(), Stub<IGameGui>(), Stub<IPlayerState>(), Stub<IPluginLog>(), Stub<IKeyState>(), Stub<IClientState>(), Stub<IChatGui>(), Stub<ICondition>(), Stub<IDataManager>(), Stub<IGameInteropProvider>()))
+        using (var plugin = new Plugin(Stub<IDalamudPluginInterface>(), Stub<ICommandManager>(), Stub<IFramework>(), Stub<IAddonLifecycle>(), Stub<IGameGui>(), Stub<IPlayerState>(), Stub<IPluginLog>(), Stub<IKeyState>(), Stub<IClientState>(), Stub<IChatGui>(), Stub<ICondition>(), realData ?? Stub<IDataManager>(), Stub<IGameInteropProvider>(), Stub<IMarketBoard>()))
         {
             var persistence = (ConfigurationPersistence)typeof(Plugin).GetField("persistence", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(plugin)!;
             Dummy.Config = persistence.Config;
@@ -57,9 +59,11 @@ unsafe class Program
             var setLanguage = typeof(Plugin).GetMethod("SetLanguage", BindingFlags.Instance | BindingFlags.NonPublic)!;
             void Frame() { ImGui.NewFrame(); draw.Invoke(plugin, null); ImGui.Render(); }
             void Click(float x, float y) { io.AddMousePosEvent(x, y); Frame(); io.AddMouseButtonEvent(0, true); Frame(); io.AddMouseButtonEvent(0, false); Frame(); Frame(); }
-            void Tab(int index)
+            void Tab(string key)
             {
-                var labels = new[] { "ListingTab", "RecallTab", "SettingsTab", "Information", "LanguageSettings", "SupportTab" };
+                var labels = new[] { "ListingTab", "RecallTab", "PatrolTab", "SettingsTab", "Information", "LanguageSettings", "SupportTab" };
+                int index = Array.IndexOf(labels, key);
+                if (index < 0) throw new ArgumentException(key);
                 float x = 68;
                 ImGui.NewFrame();
                 ImGui.PushFont(Dummy.Fonts[L.Code switch { "zh-Hant" => 1, "zh-Hans" => 2, "ko" => 3, _ => 0 }]);
@@ -87,13 +91,42 @@ unsafe class Program
             }
             setLanguage.Invoke(plugin, ["en"]); Frame(); Frame();
             // Coordinates use the default window at (60,60); language selection has its own tab.
-            Tab(2);
+            Tab("PatrolTab");
+            var patrolEnabled = Dummy.Config.EnablePatrolListing;
+            Click(79, 130);
+            Check(Dummy.Config.EnablePatrolListing != patrolEnabled, "AutoRetainer setting changes through mouse input");
+            Click(79, 130);
+            if (realData != null)
+            {
+                var item = realData.GetExcelSheet<Lumina.Excel.Sheets.Item>().First(x => x.RowId > 100 && !x.IsUntradable && x.ItemSearchCategory.RowId != 0);
+                Click(125, 266);
+                io.AddKeyEvent(ImGuiKey.ModCtrl, true); io.AddKeyEvent(ImGuiKey.A, true); Frame();
+                io.AddKeyEvent(ImGuiKey.A, false); io.AddKeyEvent(ImGuiKey.ModCtrl, false); Frame();
+                foreach (var digit in item.RowId.ToString()) io.AddInputCharacter(digit);
+                Frame();
+                Click(108, 315);
+                Check(Dummy.Config.PatrolItemIds.SequenceEqual([item.RowId]), "valid marketable item registered by entering its real game ID");
+                Click(108, 315);
+                Check(Dummy.Config.PatrolItemIds.Count == 1, "duplicate registration prevented");
+                int sheetReads = realData.SheetReads;
+                for (var j = 0; j < 30; j++) Frame();
+                Check(realData.SheetReads == sheetReads, "passive patrol rendering uses cached display names");
+                var visit = typeof(Plugin).GetField("patrol", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(plugin)!;
+                var phase = visit.GetType().GetField("phase", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                phase.SetValue(visit, Enum.Parse(phase.FieldType, "Requested"));
+                Frame(); Click(90, 391);
+                Check(Dummy.Config.PatrolItemIds.SequenceEqual([item.RowId]), "active visit preserves item registration when remove is clicked");
+                phase.SetValue(visit, Enum.Parse(phase.FieldType, "Idle"));
+                Frame(); Click(90, 364);
+                Check(Dummy.Config.PatrolItemIds.Count == 0, "remove is available when the visit ends");
+            }
+            Tab("SettingsTab");
             Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "en-settings.bmp"));
             var enabled = Dummy.Config.EnableListing;
             Click(79, 148);
             Check(Dummy.Config.EnableListing != enabled, "checkbox remains usable after seven language switches");
             Click(79, 148);
-            Tab(4);
+            Tab("LanguageSettings");
             Click(180, 136);
             Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "language-menu.bmp"));
             Click(120, 165);
@@ -102,30 +135,32 @@ unsafe class Program
             for (int i = 0; i < 10; i++) Frame();
             setLanguage.Invoke(plugin, ["ja"]);
             Check(storage.Saves == saves, "rendering and reselecting current language do not write configuration");
-            Tab(1); Tab(2); Tab(5); Tab(4);
+            Tab("RecallTab"); Tab("SettingsTab"); Tab("SupportTab"); Tab("LanguageSettings");
             Check(storage.Saves == saves, "tab navigation performs zero configuration writes");
             Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "en-interaction.bmp"));
             foreach (var code in new[] { "de", "fr", "ko", "zh-Hans", "zh-Hant", "ja", "en" })
             {
                 setLanguage.Invoke(plugin, [code]); Frame(); Frame();
-                Tab(2);
+                Tab("PatrolTab");
+                Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, code + "-patrol.bmp"));
+                Tab("SettingsTab");
                 Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, code + "-settings.bmp"));
-                Tab(4);
+                Tab("LanguageSettings");
                 Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, code + "-language.bmp"));
-                Tab(1);
+                Tab("RecallTab");
                 Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, code + "-recall.bmp"));
-                Tab(5);
+                Tab("SupportTab");
                 Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, code + "-support.bmp"));
             }
             setLanguage.Invoke(plugin, ["en"]); Frame(); Frame();
             var reads = Dummy.InstalledReads;
-            Tab(3);
+            Tab("Information");
             Check(Dummy.InstalledReads == reads + 1, "Information reads local plugin status on first open");
             var info = typeof(Plugin).GetField("info", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(plugin)!;
             var cache = info.GetType().GetField("installed", BindingFlags.Instance | BindingFlags.NonPublic)!;
             Check(((Dictionary<string, bool>)cache.GetValue(info)!).Count == 0, "no installed plugins retains visible optional Marketbuddy definition");
             for (int i = 0; i < 20; i++) Frame();
-            Tab(2); Tab(3);
+            Tab("SettingsTab"); Tab("Information");
             Check(Dummy.InstalledReads == reads + 1 && Dummy.InstallerOpens == 0, "rendering/reopening does not reread status or open installer");
             Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "en-info.bmp"));
             Click(565, 249);
@@ -183,6 +218,7 @@ public unsafe class Dummy : DispatchProxy
         if (method.Name.StartsWith("remove_")) { var key = method.Name[7..]; Events.TryGetValue(key, out var old); Events[key] = Delegate.Remove(old, (Delegate)args![0]!); return null; }
         switch (method!.Name)
         {
+            case "GetIpcSubscriber": return DispatchProxy.Create(method.ReturnType, typeof(Dummy));
             case "get_InstalledPlugins":
                 InstalledReads++;
                 if (FailStatus) throw new IOException("synthetic status failure");

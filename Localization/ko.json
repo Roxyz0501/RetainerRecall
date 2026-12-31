@@ -115,5 +115,20 @@
   "SupportRecipient": "후원 대상: Roxyz0501",
   "SettingsTab": "설정",
   "ConfigSaveFailed": "설정을 저장하지 못했습니다. 60초 간격으로 연속 3회 실패할 때까지 재시도합니다. 중단 후 권한과 여유 공간을 확인하고 플러그인을 다시 불러오세요. 저장하지 않은 설정은 사라질 수 있습니다.",
-  "ConfigRecovered": "정상 백업에서 설정을 복원했습니다. 손상된 설정은 다음 저장 시 별도 파일로 보존됩니다."
+  "ConfigRecovered": "정상 백업에서 설정을 복원했습니다. 손상된 설정은 다음 저장 시 별도 파일로 보존됩니다.",
+  "PatrolTab": "AutoRetainer",
+  "PatrolEnable": "집사 순회 중 등록한 아이템 자동 출품",
+  "PatrolHelp": "플레이어 소지품 4페이지를 확인합니다. 가격은 Marketbuddy 설정을 따르며 판매 슬롯 20개가 모두 찬 집사는 건너뜁니다.",
+  "PatrolPickBag": "소지품에서 선택",
+  "PatrolBagsEmpty": "소지품에 출품 가능한 아이템이 없습니다.",
+  "PatrolBagsUnavailable": "소지품을 불러올 수 없습니다. 로그인한 후 다시 열어 주세요.",
+  "PatrolItemId": "아이템 ID",
+  "PatrolNotMarketable": "이 ID에 해당하는 출품 가능한 아이템이 없습니다.",
+  "PatrolAlreadyAdded": "이미 등록됨",
+  "PatrolAdd": "아이템 등록",
+  "PatrolRegistered": "등록된 아이템 ({0}개)",
+  "PatrolRemove": "해제",
+  "PatrolProgress": "시세 확인 중…",
+  "PatrolPriceFailed": "세 번 시도했지만 가격을 가져올 수 없어 아이템 {0}을 건너뛰었습니다.",
+  "PatrolProviderUnavailable": "Marketbuddy 가격 설정을 사용할 수 없습니다. 활성화 여부와 설정 저장 여부를 확인하세요."
 }

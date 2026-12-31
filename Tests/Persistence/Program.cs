@@ -76,6 +76,23 @@ try
     var legacy = Newtonsoft.Json.Linq.JObject.Parse(ConfigurationFile.Encode(new()));
     legacy.Remove("Language"); legacy["$type"] = "RetainerRecall.Configuration, RetainerRecall";
     Check(ConfigurationFile.Decode(legacy.ToString()).ListingStackLimit == 99, "legacy type metadata and missing language remain compatible");
+    var beforePatrol = Newtonsoft.Json.Linq.JObject.Parse(ConfigurationFile.Encode(new() { ListingStackLimit = 42 }));
+    beforePatrol.Remove("EnablePatrolListing");
+    beforePatrol.Remove("PatrolItemIds");
+    var priorConfig = ConfigurationFile.Decode(beforePatrol.ToString());
+    Check(!priorConfig.EnablePatrolListing && priorConfig.PatrolItemIds.Count == 0 && priorConfig.ListingStackLimit == 42,
+        "existing player settings default to patrol disabled and zero registered items");
+    priorConfig.EnablePatrolListing = true;
+    priorConfig.PatrolItemIds.AddRange([79u, 5050u]);
+    var roundTrip = ConfigurationFile.Decode(ConfigurationFile.Encode(priorConfig));
+    Check(roundTrip.EnablePatrolListing && roundTrip.PatrolItemIds.SequenceEqual([79u, 5050u]), "patrol opt-in and allowlist survive round trip");
+    foreach (var invalid in new[] { "null", "[0]", "[1,1]", "[-1]", "[4294967296]", "[\"19\"]", "{}" })
+    {
+        beforePatrol["PatrolItemIds"] = Newtonsoft.Json.Linq.JToken.Parse(invalid);
+        rejected = false;
+        try { ConfigurationFile.Decode(beforePatrol.ToString()); } catch (InvalidDataException) { rejected = true; }
+        Check(rejected, $"invalid patrol allowlist rejected: {invalid}");
+    }
     var recallOnly = Newtonsoft.Json.Linq.JObject.Parse(ConfigurationFile.Encode(new()));
     foreach (var key in new[] { "Language", "EnableListing", "ListingKey", "ListingDelaySeconds", "UseMarketbuddyLimit", "ListingStackLimit" }) recallOnly.Remove(key);
     recallOnly["Player"]!["DelaySeconds"] = 2.5;

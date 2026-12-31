@@ -23,6 +23,8 @@ public sealed class Configuration : IPluginConfiguration
     public float ListingDelaySeconds = 1.5f;
     public bool UseMarketbuddyLimit = true;
     public int ListingStackLimit = 99;
+    public bool EnablePatrolListing;
+    public List<uint> PatrolItemIds = [];
 }
 
 public enum ListingKey { RightAlt, LeftAlt, RightControl, LeftControl, RightShift, LeftShift }

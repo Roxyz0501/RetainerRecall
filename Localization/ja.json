@@ -115,5 +115,20 @@
   "SupportRecipient": "支援先: Roxyz0501",
   "SettingsTab": "設定",
   "ConfigSaveFailed": "設定を保存できません。60秒間隔・連続3回まで再試行します。停止後は保存先の権限や空き容量を確認し、プラグインを再読み込みしてください。未保存設定は失われる可能性があります。",
-  "ConfigRecovered": "正常なバックアップから設定を復元しました。破損した設定は次回保存時に別名で保持します。"
+  "ConfigRecovered": "正常なバックアップから設定を復元しました。破損した設定は次回保存時に別名で保持します。",
+  "PatrolTab": "AutoRetainer",
+  "PatrolEnable": "巡回中に登録アイテムを自動出品する",
+  "PatrolHelp": "対象はプレイヤーの所持品4ページです。価格はMarketbuddyの設定に従い、20枠すべてに出品中のリテイナーはスキップします。",
+  "PatrolPickBag": "所持品から選ぶ",
+  "PatrolBagsEmpty": "出品できるアイテムがありません。",
+  "PatrolBagsUnavailable": "所持品を読み込めません。ログイン後にもう一度開いてください。",
+  "PatrolItemId": "アイテムID",
+  "PatrolNotMarketable": "このIDのアイテムはマーケットに出品できません。",
+  "PatrolAlreadyAdded": "登録済み",
+  "PatrolAdd": "登録する",
+  "PatrolRegistered": "登録アイテム（{0}件）",
+  "PatrolRemove": "解除",
+  "PatrolProgress": "相場を確認中…",
+  "PatrolPriceFailed": "3回試しても単価を取得できなかったため、アイテム {0} をスキップしました。",
+  "PatrolProviderUnavailable": "Marketbuddyの価格設定を利用できません。Marketbuddyが有効で、設定が保存されているか確認してください。"
 }

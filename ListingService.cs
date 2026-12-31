@@ -25,6 +25,9 @@ internal sealed unsafe class ListingService : IDisposable
     private readonly Configuration config;
     private readonly Func<bool> recallBusy;
     private readonly ListingGamePort port;
+    private PatrolQuote? patrolQuote;
+    private double nextPatrolRead;
+    public Func<bool>? VisitActive;
     private delegate void OpenContextDelegate(AgentInventoryContext* agent, InventoryType inventory, int slot, int argument, uint owner);
     private Hook<OpenContextDelegate>? contextHook;
     public readonly ListingRun Run;
@@ -44,6 +47,7 @@ internal sealed unsafe class ListingService : IDisposable
         this.pi = pi; this.lifecycle = lifecycle; this.keys = keys; this.player = player; this.client = client;
         this.gui = gui; this.chat = chat; this.log = log; this.config = config; this.recallBusy = recallBusy;
         port = new(gui, player, condition, data); Run = new(port);
+        port.Comparing = () => port.Patrol && Run.State is ListingRun.Stage.Quote or ListingRun.Stage.RetryQuote or ListingRun.Stage.BeforeSkip;
         Prices.SetCharacter(player.IsLoaded ? player.ContentId : 0);
         try
         {
@@ -69,7 +73,7 @@ internal sealed unsafe class ListingService : IDisposable
         // PostSetup runs inside this call, before the inventory target may be finalized.
         // Observe input before the original call, then inspect its completed ordinary menu.
         var trigger = false;
-        try { trigger = config.EnableListing && !Busy && !recallBusy() && ListingGamePort.AllowedInventory(inventory) && ModifierHeld(); }
+        try { trigger = config.EnableListing && !Busy && VisitActive?.Invoke() != true && !recallBusy() && ListingGamePort.AllowedInventory(inventory) && ModifierHeld(); }
         catch (Exception e) { log.Warning(e, "Could not read listing shortcut"); }
         contextHook!.Original(agent, inventory, slot, argument, owner);
         if (!trigger) return;
@@ -118,6 +122,7 @@ internal sealed unsafe class ListingService : IDisposable
     }
     private void CaptureSale(AddonRetainerSell* addon)
     {
+            if (port.Patrol) return;
             if (addon == null || addon->Quantity == null || addon->AskingPrice == null) return;
             var agent = RetainerAgentState.Instance();
             if (agent == null || agent->RetainerSellAddonId != addon->Id || agent->SellItemInventorySlot < 0 || !ListingGamePort.AllowedInventory(agent->SellItemInventoryType)) return;
@@ -133,6 +138,37 @@ internal sealed unsafe class ListingService : IDisposable
     }
 
     private bool MarketbuddyLoaded => pi.InstalledPlugins.Any(x => x.InternalName == "Marketbuddy" && x.IsLoaded);
+    public bool EligibleForPatrol() =>
+        config.EnablePatrolListing && config.PatrolItemIds.Count > 0 && !Busy && !recallBusy() &&
+        MarketbuddyLoaded && port.HasPatrolStock(config.PatrolItemIds);
+
+    public bool BeginPatrol(IMarketBoard market)
+    {
+        if (!EligibleForPatrol() || !port.PreparePatrol()) return false;
+        try
+        {
+            if (pi.GetIpcSubscriber<string, bool>("Marketbuddy.IsLocked").InvokeFunc(null!))
+                throw new LocalizedException(L.M("MarketLock"));
+            var json = File.ReadAllText(Path.Combine(pi.ConfigFile.DirectoryName!, "Marketbuddy.json"));
+            patrolQuote ??= new(market, gui);
+            patrolQuote.LoadSettings(json);
+            var limit = config.UseMarketbuddyLimit ? StackLimitPolicy.ReadMarketbuddy(json) : Math.Clamp(config.ListingStackLimit, 1, 9999);
+            LockMarketbuddy();
+            if (!locked) throw new LocalizedException(L.M("PatrolProviderUnavailable"));
+            nextPatrolRead = 0;
+            if (Run.StartPatrol(config.PatrolItemIds, patrolQuote, limit, config.ListingDelaySeconds, Now,
+                message => chat.Print($"[Retainer Listing Helper] {message}"))) return true;
+            EndPatrol();
+        }
+        catch (Exception e) { Error(e is LocalizedException ? L.From(e) : L.M("PatrolProviderUnavailable"), e); }
+        return false;
+    }
+
+    private void EndPatrol()
+    {
+        try { port.EndPatrol(); }
+        finally { UnlockMarketbuddy(); }
+    }
     private int ReadLimit()
     {
         if (!config.UseMarketbuddyLimit || !MarketbuddyLoaded) { QuantitySource = L.M("LocalQuantity"); return Math.Clamp(config.ListingStackLimit, 1, 9999); }
@@ -169,6 +205,16 @@ internal sealed unsafe class ListingService : IDisposable
             sessionChecked = true;
             if (character == 0) { Stop(L.M("LoggedOut")); captures.Clear(); return; }
             if (idle) return;
+            if (port.Patrol)
+            {
+                var now = Now;
+                if (now < nextPatrolRead) return;
+                nextPatrolRead = now + 0.12;
+                if (!config.EnablePatrolListing) { Stop(); return; }
+                if (Run.State == ListingRun.Stage.Verify &&
+                    (!MarketbuddyLoaded || !pi.GetIpcSubscriber<string, bool>("Marketbuddy.IsLocked").InvokeFunc("RetainerRecall")))
+                    throw new LocalizedException(L.M("PatrolProviderUnavailable"));
+            }
             var reads = new ListingReads(port);
             for (var i = 0; i < captures.Count;)
             {
@@ -200,7 +246,7 @@ internal sealed unsafe class ListingService : IDisposable
                 Run.Tick(Now, reads.Get(port.FromRetainer));
                 if (!Run.Running) chat.Print($"[Retainer Listing Helper] {Run.Status}");
             }
-            if (!Busy) UnlockMarketbuddy();
+            if (!Busy) EndPatrol();
         }
         catch (Exception e) { Error(L.From(e), e); }
     }
@@ -211,10 +257,15 @@ internal sealed unsafe class ListingService : IDisposable
         chat.PrintError($"[Retainer Listing Helper] {message}");
         if (error != null) log.Warning(error, "Listing automation stopped");
     }
-    public void Stop(Text? message = null) { requested = null; requestedFrame = null; Run.Stop(message); UnlockMarketbuddy(); }
+    public void Stop(Text? message = null)
+    {
+        requested = null; requestedFrame = null;
+        try { Run.Stop(message); } finally { EndPatrol(); }
+    }
     public void Dispose()
     {
         Stop(); Prices.Clear(); captures.Clear();
+        patrolQuote?.Dispose();
         contextHook?.Dispose(); contextHook = null;
         lifecycle.UnregisterListener(AddonEvent.PreReceiveEvent, "RetainerSell", BeforeSellEvent);
         lifecycle.UnregisterListener(AddonEvent.PreFinalize, "RetainerSell", SaleClosing);

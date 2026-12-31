@@ -123,9 +123,23 @@ public interface IListingPort
     void Confirm(Stock source, SaleDialog dialog, int quantity, int price);
 }
 
-public sealed class ListingRun(IListingPort port)
+public interface IPatrolQuote
 {
-    public enum Stage { Idle, Delay, Menu, Dialog, Verify, Acknowledge }
+    void Begin(Stock source, SaleDialog dialog);
+    // Null while the request is pending, zero for a completed unsuccessful attempt.
+    int? Poll(Stock source, SaleDialog dialog);
+    void Reset();
+}
+
+public interface IPatrolListingPort : IListingPort
+{
+    bool CanEditSale(SaleDialog dialog);
+    void CloseSale(Stock source, SaleDialog dialog);
+}
+
+public sealed partial class ListingRun(IListingPort port)
+{
+    public enum Stage { Idle, Delay, Menu, Dialog, Verify, Acknowledge, Quote, RetryQuote, BeforeSkip, SkipDialog }
     public Stage State { get; private set; }
     public bool Running => State != Stage.Idle;
     public Text Status { get; private set; } = L.M("ListingIdle");
@@ -153,6 +167,7 @@ public sealed class ListingRun(IListingPort port)
     {
         if (State == Stage.Acknowledge) restartAfter = Math.Max(restartAfter, deadline);
         State = Stage.Idle; before = null; source = null; Status = reason ?? L.M("ListingStopped");
+        EndPatrol();
     }
     public void Tick(double now)
     {
@@ -181,12 +196,12 @@ public sealed class ListingRun(IListingPort port)
         }
         if (!before.Offers.AsSpan().SequenceEqual(current.Offers) || !before.Stock.AsSpan().SequenceEqual(current.Stock)) { Stop(L.M("StockChanged")); return; }
         if (now < next) return;
-        if (State != Stage.Delay && now >= deadline) { Stop(L.M("DialogTimeout")); return; }
+        if (State != Stage.Delay && State != Stage.Quote && now >= deadline) { Stop(L.M("DialogTimeout")); return; }
         switch (State)
         {
             case Stage.Delay:
                 if (current.Offers.Length >= current.Capacity) { Stop(L.M("SlotsFull", Completed)); return; }
-                source = ListingRules.Next(current.Stock, item, retainer, limit);
+                source = patrolQuote == null ? ListingRules.Next(current.Stock, item, retainer, limit) : NextPatrolStock(current);
                 if (source == null) { Stop(L.M("ListingDone", Completed)); return; }
                 quantity = ListingRules.Quantity(source, limit);
                 State = Stage.Menu; deadline = now + 10; next = now + 0.2;
@@ -198,11 +213,17 @@ public sealed class ListingRun(IListingPort port)
             case Stage.Dialog:
                 var dialog = port.Dialog(source!);
                 if (dialog == null) return;
-                if (quantity > dialog.MaxQuantity || price > dialog.MaxPrice) { Stop(L.M("GameLimit")); return; }
                 dialogAddress = dialog.Address;
-                port.Fill(source!, dialog, quantity, price);
-                if (State != Stage.Dialog) return;
-                State = Stage.Verify; next = now + 0.3;
+                if (patrolQuote != null && price == 0)
+                    StartLookup(dialog, now);
+                else
+                    FillDialog(dialog, now);
+                break;
+            case Stage.Quote:
+            case Stage.RetryQuote:
+            case Stage.BeforeSkip:
+            case Stage.SkipDialog:
+                TickLookup(now);
                 break;
             case Stage.Verify:
                 var ready = port.Dialog(source!);
@@ -212,5 +233,11 @@ public sealed class ListingRun(IListingPort port)
                 port.Confirm(source!, ready, quantity, price);
                 break;
         }
+    }
+    private void FillDialog(SaleDialog dialog, double now)
+    {
+        if (quantity > dialog.MaxQuantity || price <= 0 || price > dialog.MaxPrice) { Stop(L.M("GameLimit")); return; }
+        State = Stage.Verify; next = now + 0.3; deadline = now + 10;
+        port.Fill(source!, dialog, quantity, price);
     }
 }

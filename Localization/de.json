@@ -115,5 +115,20 @@
   "SupportRecipient": "Empfänger: Roxyz0501",
   "SettingsTab": "Einstellungen",
   "ConfigSaveFailed": "Einstellungen konnten nicht gespeichert werden. Wiederholung alle 60 Sekunden, bis zu 3 Fehler in Folge. Danach Berechtigungen und Speicherplatz prüfen und das Plugin neu laden. Ungespeicherte Einstellungen können verloren gehen.",
-  "ConfigRecovered": "Einstellungen aus gültiger Sicherung wiederhergestellt. Beschädigte Einstellungen bleiben beim nächsten Speichern separat erhalten."
+  "ConfigRecovered": "Einstellungen aus gültiger Sicherung wiederhergestellt. Beschädigte Einstellungen bleiben beim nächsten Speichern separat erhalten.",
+  "PatrolTab": "AutoRetainer",
+  "PatrolEnable": "Registrierte Gegenstände bei Gehilfenbesuchen automatisch anbieten",
+  "PatrolHelp": "Prüft die vier Inventartaschen. Die Preise richten sich nach Marketbuddy. Gehilfen mit 20 belegten Verkaufsplätzen werden übersprungen.",
+  "PatrolPickBag": "Aus dem Inventar wählen",
+  "PatrolBagsEmpty": "Keine verkäuflichen Gegenstände in diesen Taschen.",
+  "PatrolBagsUnavailable": "Inventar nicht verfügbar. Nach der Anmeldung erneut öffnen.",
+  "PatrolItemId": "Gegenstands-ID",
+  "PatrolNotMarketable": "Kein verkäuflicher Gegenstand mit dieser ID.",
+  "PatrolAlreadyAdded": "Bereits registriert",
+  "PatrolAdd": "Gegenstand registrieren",
+  "PatrolRegistered": "Registrierte Gegenstände ({0})",
+  "PatrolRemove": "Entfernen",
+  "PatrolProgress": "Marktpreise werden geprüft…",
+  "PatrolPriceFailed": "Nach drei Versuchen konnte kein Preis ermittelt werden. Gegenstand {0} wurde übersprungen.",
+  "PatrolProviderUnavailable": "Die Preisermittlung durch Marketbuddy ist nicht verfügbar. Prüfe, ob Marketbuddy aktiv ist und die Einstellungen gespeichert sind."
 }

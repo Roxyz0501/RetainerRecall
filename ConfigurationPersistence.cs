@@ -95,6 +95,8 @@ public sealed class ConfigurationFile(string path)
         var recallOnly = root["Language"] == null &&
             new[] { "EnableListing", "ListingStackLimit", "ListingKey", "ListingDelaySeconds", "UseMarketbuddyLimit" }.All(key => root[key] == null);
         if (root["Version"]?.Type != JTokenType.Integer || !ButtonShape(root["Player"]) || !ButtonShape(root["Retainer"]) ||
+            (root["EnablePatrolListing"] is { Type: not JTokenType.Boolean }) ||
+            (root["PatrolItemIds"] is { } ids && !ValidPatrolItemIds(ids)) ||
             (!recallOnly && (root["EnableListing"]?.Type != JTokenType.Boolean || root["ListingStackLimit"]?.Type != JTokenType.Integer ||
             root["ListingKey"] == null || root["ListingDelaySeconds"] == null || root["UseMarketbuddyLimit"]?.Type != JTokenType.Boolean)))
             throw new InvalidDataException("Invalid configuration structure.");
@@ -104,6 +106,15 @@ public sealed class ConfigurationFile(string path)
             !float.IsFinite(c.ListingDelaySeconds) || !Valid(c.Player) || !Valid(c.Retainer))
             throw new InvalidDataException("Invalid configuration values.");
         return c;
+    }
+    private static bool ValidPatrolItemIds(JToken value)
+    {
+        if (value is not JArray entries) return false;
+        var unique = new HashSet<uint>();
+        foreach (var entry in entries)
+            if (entry.Type != JTokenType.Integer || !uint.TryParse(entry.ToString(), out var id) || id == 0 || !unique.Add(id))
+                return false;
+        return true;
     }
     private static bool Valid(ButtonSettings b) => float.IsFinite(b.DelaySeconds) && float.IsFinite(b.Offset.X) && float.IsFinite(b.Offset.Y);
     private static bool ButtonShape(JToken? b) => b is JObject && b["Visible"]?.Type == JTokenType.Boolean &&

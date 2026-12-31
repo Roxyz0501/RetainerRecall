@@ -115,5 +115,20 @@
   "SupportRecipient": "Recipient: Roxyz0501",
   "SettingsTab": "Settings",
   "ConfigSaveFailed": "Could not save settings. Retries run every 60 seconds, up to 3 consecutive failures. After stopping, check permissions and free space, then reload the plugin. Unsaved settings may be lost.",
-  "ConfigRecovered": "Settings recovered from a valid backup. The damaged settings will be preserved separately on the next save."
+  "ConfigRecovered": "Settings recovered from a valid backup. The damaged settings will be preserved separately on the next save.",
+  "PatrolTab": "AutoRetainer",
+  "PatrolEnable": "Automatically list registered items during retainer runs",
+  "PatrolHelp": "Checks the four player inventory bags. Prices follow Marketbuddy settings. Retainers with all 20 sale slots occupied are skipped.",
+  "PatrolPickBag": "Choose from inventory",
+  "PatrolBagsEmpty": "No marketable items in these bags.",
+  "PatrolBagsUnavailable": "Inventory unavailable. Open the picker again after logging in.",
+  "PatrolItemId": "Item ID",
+  "PatrolNotMarketable": "No marketable item has this ID.",
+  "PatrolAlreadyAdded": "Already registered",
+  "PatrolAdd": "Register item",
+  "PatrolRegistered": "Registered items ({0})",
+  "PatrolRemove": "Remove",
+  "PatrolProgress": "Checking market prices…",
+  "PatrolPriceFailed": "Could not obtain a price after three attempts. Skipped item {0}.",
+  "PatrolProviderUnavailable": "Marketbuddy pricing is unavailable. Check that it is enabled and its settings are saved."
 }

@@ -115,5 +115,20 @@
   "SupportRecipient": "Bénéficiaire : Roxyz0501",
   "SettingsTab": "Paramètres",
   "ConfigSaveFailed": "Échec de sauvegarde. Nouvelle tentative toutes les 60 secondes, arrêt après 3 échecs consécutifs. Vérifiez les droits et l’espace libre, puis rechargez le plugin. Les réglages non sauvegardés peuvent être perdus.",
-  "ConfigRecovered": "Réglages restaurés depuis une sauvegarde valide. Le fichier endommagé sera conservé séparément à la prochaine sauvegarde."
+  "ConfigRecovered": "Réglages restaurés depuis une sauvegarde valide. Le fichier endommagé sera conservé séparément à la prochaine sauvegarde.",
+  "PatrolTab": "AutoRetainer",
+  "PatrolEnable": "Mettre automatiquement en vente les objets enregistrés pendant les tournées",
+  "PatrolHelp": "Vérifie les quatre sacs de l’inventaire. Les prix suivent les réglages de Marketbuddy. Les servants dont les 20 emplacements de vente sont occupés sont ignorés.",
+  "PatrolPickBag": "Choisir dans l’inventaire",
+  "PatrolBagsEmpty": "Aucun objet vendable dans ces sacs.",
+  "PatrolBagsUnavailable": "Inventaire indisponible. Rouvrez la liste après la connexion.",
+  "PatrolItemId": "Identifiant de l’objet",
+  "PatrolNotMarketable": "Aucun objet vendable ne correspond à cet identifiant.",
+  "PatrolAlreadyAdded": "Déjà enregistré",
+  "PatrolAdd": "Enregistrer l’objet",
+  "PatrolRegistered": "Objets enregistrés ({0})",
+  "PatrolRemove": "Retirer",
+  "PatrolProgress": "Vérification des prix du marché…",
+  "PatrolPriceFailed": "Aucun prix obtenu après trois tentatives. L’objet {0} a été ignoré.",
+  "PatrolProviderUnavailable": "Les tarifs de Marketbuddy sont indisponibles. Vérifiez que le plugin est activé et que ses réglages sont enregistrés."
 }

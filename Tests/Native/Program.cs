@@ -34,6 +34,8 @@ unsafe class Program
 
     static void Main()
     {
+        VisitChecks.Run();
+        QuoteChecks.Run();
         bool invalidMenu = false;
         try { NativeMenu.Select(null, "test"); } catch (LocalizedException) { invalidMenu = true; }
         Check(invalidMenu, "absent context menu rejects without dereferencing native memory");
