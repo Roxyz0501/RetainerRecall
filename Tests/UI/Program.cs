@@ -20,10 +20,11 @@ unsafe class Program
         var trailingCall = pluginSource.IndexOf("StandardPluginTabs.DrawStandardTrailingTabs(", StringComparison.Ordinal);
         Check(trailingCall > pluginSource.LastIndexOf("ImGui.BeginTabItem(", StringComparison.Ordinal) && trailingCall == pluginSource.LastIndexOf("StandardPluginTabs.DrawStandardTrailingTabs(", StringComparison.Ordinal), "one trailing helper follows every plugin-specific tab");
         var settingsAt = helperSource.IndexOf("{settingsLabel}###{settingsStableId}", StringComparison.Ordinal);
+        var commandsAt = helperSource.IndexOf("{commandsLabel}###PluginCommandReference", StringComparison.Ordinal);
         var languageAt = helperSource.IndexOf("{languageSettingsLabel}###LanguageSettings", StringComparison.Ordinal);
         var infoAt = helperSource.IndexOf("{infoLabel}###DependencyInfo", StringComparison.Ordinal);
         var supportAt = helperSource.IndexOf("{supportLabel}###Support", StringComparison.Ordinal);
-        Check(settingsAt >= 0 && settingsAt < infoAt && infoAt < languageAt && languageAt < supportAt, "shared tabs ordered Settings, Information, Language settings, Support");
+        Check(settingsAt >= 0 && settingsAt < commandsAt && commandsAt < infoAt && infoAt < languageAt && languageAt < supportAt, "shared tabs ordered Settings, Commands, Information, Language settings, Support");
         Check(pluginSource.Contains("PluginDependencies.Items.Length == 0 ? null") && helperSource.Contains("drawInfo != null &&"), "zero definitions hide Information, independently of installation state");
         var output = Path.GetFullPath(args.Length > 0 ? args[0] : "artifacts"); Directory.CreateDirectory(output);
         using var game = args.Length > 1 ? new Lumina.GameData(args[1]) : null;
@@ -32,6 +33,8 @@ unsafe class Program
         Directory.CreateDirectory(Path.GetDirectoryName(Dummy.ConfigPath)!);
         File.WriteAllText(Dummy.ConfigPath, ConfigurationFile.Encode(Dummy.Config));
         ImGui.CreateContext(); var io = ImGui.GetIO(); io.DisplaySize = new(1440, 900); io.DeltaTime = 1f / 60; io.ConfigInputTrickleEventQueue = false;
+        io.IniFilename = null;
+        CommandChecks.UsePrivateClipboard(io);
         using (var plugin = new Plugin(Stub<IDalamudPluginInterface>(), Stub<ICommandManager>(), Stub<IFramework>(), Stub<IAddonLifecycle>(), Stub<IGameGui>(), Stub<IPlayerState>(), Stub<IPluginLog>(), Stub<IKeyState>(), Stub<IClientState>(), Stub<IChatGui>(), Stub<ICondition>(), realData ?? Stub<IDataManager>(), Stub<IGameInteropProvider>(), Stub<IMarketBoard>()))
         {
             var persistence = (ConfigurationPersistence)typeof(Plugin).GetField("persistence", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(plugin)!;
@@ -43,7 +46,8 @@ unsafe class Program
             Check(languages.Select(x => x.Code).SequenceEqual(L.Codes) && languages.Select(x => x.SelfName).SequenceEqual(L.Names), "canonical language order and self-names match stored codes");
             Check(Dummy.Fonts.Count == 4, "production font callback loaded all four CJK faces");
             var dependencyType = typeof(Plugin).Assembly.GetType("RetainerRecall.PluginDependencies")!;
-            var required = string.Concat(L.AllStrings) + (string)dependencyType.GetProperty("FontText")!.GetValue(null)! + "言語 / Language";
+            var commandChecks = new CommandChecks(plugin);
+            var required = string.Concat(L.AllStrings) + (string)dependencyType.GetProperty("FontText")!.GetValue(null)! + commandChecks.FontText + "言語 / Language";
             foreach (var font in Dummy.Fonts)
             {
                 foreach (var ch in required.Distinct().Where(c => !char.IsControl(c) && c != '\u200B'))
@@ -61,23 +65,10 @@ unsafe class Program
             void Click(float x, float y) { io.AddMousePosEvent(x, y); Frame(); io.AddMouseButtonEvent(0, true); Frame(); io.AddMouseButtonEvent(0, false); Frame(); Frame(); }
             void Tab(string key)
             {
-                var labels = new[] { "ListingTab", "RecallTab", "PatrolTab", "SettingsTab", "Information", "LanguageSettings", "SupportTab" };
-                int index = Array.IndexOf(labels, key);
-                if (index < 0) throw new ArgumentException(key);
-                float x = 68;
-                ImGui.NewFrame();
-                ImGui.PushFont(Dummy.Fonts[L.Code switch { "zh-Hant" => 1, "zh-Hans" => 2, "ko" => 3, _ => 0 }]);
-                for (int i = 0; i < index; i++)
-                {
-                    var text = labels[i] == "Information"
-                        ? (string)typeof(Plugin).Assembly.GetType("Roxyz0501.Dalamud.CommonUi.StandardPluginInfo")!.GetMethod("Title")!.Invoke(null, [L.Code])!
-                        : L.T(labels[i]);
-                    x += ImGui.CalcTextSize(text).X + ImGui.GetStyle().FramePadding.X * 2 + ImGui.GetStyle().ItemInnerSpacing.X;
-                }
-                ImGui.PopFont();
-                ImGui.EndFrame();
-                Click(x + 15, 100);
+                var center = CommandChecks.TabCenter(key);
+                Click(center.X, center.Y);
             }
+            commandChecks.VerifyHandlers(Check);
             Dummy.Commands["/retainerlisting"].Handler("/retainerlisting", "");
             foreach (var code in L.Codes)
             {
@@ -99,14 +90,14 @@ unsafe class Program
             if (realData != null)
             {
                 var item = realData.GetExcelSheet<Lumina.Excel.Sheets.Item>().First(x => x.RowId > 100 && !x.IsUntradable && x.ItemSearchCategory.RowId != 0);
-                Click(125, 266);
+                Click(125, 250);
                 io.AddKeyEvent(ImGuiKey.ModCtrl, true); io.AddKeyEvent(ImGuiKey.A, true); Frame();
                 io.AddKeyEvent(ImGuiKey.A, false); io.AddKeyEvent(ImGuiKey.ModCtrl, false); Frame();
                 foreach (var digit in item.RowId.ToString()) io.AddInputCharacter(digit);
                 Frame();
-                Click(108, 315);
+                Click(108, 298);
                 Check(Dummy.Config.PatrolItemIds.SequenceEqual([item.RowId]), "valid marketable item registered by entering its real game ID");
-                Click(108, 315);
+                Click(108, 298);
                 Check(Dummy.Config.PatrolItemIds.Count == 1, "duplicate registration prevented");
                 int sheetReads = realData.SheetReads;
                 for (var j = 0; j < 30; j++) Frame();
@@ -114,10 +105,10 @@ unsafe class Program
                 var visit = typeof(Plugin).GetField("patrol", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(plugin)!;
                 var phase = visit.GetType().GetField("phase", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 phase.SetValue(visit, Enum.Parse(phase.FieldType, "Requested"));
-                Frame(); Click(90, 391);
+                Frame(); Click(90, 374);
                 Check(Dummy.Config.PatrolItemIds.SequenceEqual([item.RowId]), "active visit preserves item registration when remove is clicked");
                 phase.SetValue(visit, Enum.Parse(phase.FieldType, "Idle"));
-                Frame(); Click(90, 364);
+                Frame(); Click(90, 347);
                 Check(Dummy.Config.PatrolItemIds.Count == 0, "remove is available when the visit ends");
             }
             Tab("SettingsTab");
@@ -145,6 +136,9 @@ unsafe class Program
                 Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, code + "-patrol.bmp"));
                 Tab("SettingsTab");
                 Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, code + "-settings.bmp"));
+                Tab("Commands");
+                Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, code + "-commands.bmp"));
+                commandChecks.Verify(code, draw, Click, Check);
                 Tab("LanguageSettings");
                 Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, code + "-language.bmp"));
                 Tab("RecallTab");
@@ -152,6 +146,7 @@ unsafe class Program
                 Tab("SupportTab");
                 Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, code + "-support.bmp"));
             }
+            commandChecks.VerifyTranslations(Check);
             setLanguage.Invoke(plugin, ["en"]); Frame(); Frame();
             var reads = Dummy.InstalledReads;
             Tab("Information");
@@ -163,12 +158,12 @@ unsafe class Program
             Tab("SettingsTab"); Tab("Information");
             Check(Dummy.InstalledReads == reads + 1 && Dummy.InstallerOpens == 0, "rendering/reopening does not reread status or open installer");
             Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "en-info.bmp"));
-            Click(565, 249);
+            Click(750, 249);
             Check(Dummy.InstallerOpens == 1 && Dummy.LastInstallerSearch == "Marketbuddy" && Dummy.LastInstallerKind == "AllPlugins", "explicit Install click opens installer filtered to Marketbuddy");
             Dummy.DependencyState = false;
             Click(100, 135);
             Check(((Dictionary<string, bool>)cache.GetValue(info)!)["Marketbuddy"] == false, "refresh distinguishes installed but disabled");
-            Click(565, 249);
+            Click(750, 249);
             Check(Dummy.InstallerOpens == 2 && Dummy.LastInstallerKind == "InstalledPlugins", "explicit Manage click opens installed plugin management");
             Dummy.DependencyState = true; Click(100, 135);
             Check(((Dictionary<string, bool>)cache.GetValue(info)!)["Marketbuddy"], "refresh distinguishes loaded dependency");
@@ -203,7 +198,7 @@ public unsafe class Dummy : DispatchProxy
     public static string ConfigPath = "";
     public static Dictionary<string, Delegate?> Events = [];
     public static string Saved = "";
-    public static int SaveCount;
+    public static int SaveCount, ProcessedCommands;
     public static int InstalledReads, InstallerOpens;
     public static bool? DependencyState;
     public static bool FailStatus;
@@ -233,6 +228,7 @@ public unsafe class Dummy : DispatchProxy
             case "GetPluginConfig": return Config;
             case "SavePluginConfig": SaveCount++; Saved = Newtonsoft.Json.JsonConvert.SerializeObject(args![0]); return null;
             case "AddHandler": return Commands.TryAdd((string)args![0]!, (CommandInfo)args[1]!);
+            case "ProcessCommand": ProcessedCommands++; return true;
             case "RemoveHandler": return Commands.Remove((string)args![0]!);
             case "get_UiBuilder": case "get_FontAtlas": return DispatchProxy.Create(method.ReturnType, typeof(Dummy));
             case "get_BuildStep": return FontAtlasBuildStep.PreBuild;

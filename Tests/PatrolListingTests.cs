@@ -88,7 +88,7 @@ internal static class PatrolListingTests
         r.StartPatrol([11], q, 1, 0.1, 0, notices.Add); Pump(r);
         check(!r.Running && r.Completed == 0 && p.Submitted.Count == 1 && q.Requests.Count == 1,
             "unknown sale outcome never retries the confirmation");
-        p = new(A); r = new(p); q = new(null);
+        p = new(A); r = new(p); q = new((int?)null);
         r.StartPatrol([11], q, 1, 0.1, 0, notices.Add);
         for (int i = 0; i < 30 && r.State != ListingRun.Stage.Quote; i++) r.Tick(i * 0.2);
         p.Frame = p.Frame with { Character = 55 }; r.Tick(8);

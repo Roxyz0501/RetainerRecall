@@ -29,6 +29,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private readonly PatrolVisit patrol;
     private readonly IDataManager data;
     private readonly LocalizedFonts fonts;
+    private readonly StandardPluginCommands commandsTab = PluginCommands.CreateTab();
     private readonly StandardPluginInfo info = new(PluginDependencies.Items);
     private readonly List<CommandInfo> commandInfos = [];
     private bool settings;
@@ -47,7 +48,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             { ClientLanguage.Japanese => "ja", ClientLanguage.English => "en", ClientLanguage.German => "de", ClientLanguage.French => "fr", _ => null }, () => pi.UiLanguage))
             persistence.Changed();
         if (persistence.Recovered) chat.Print(L.T("ConfigRecovered"));
-        fonts = new(pi.UiBuilder.FontAtlas);
+        fonts = new(pi.UiBuilder.FontAtlas, commandsTab);
         config.Player ??= new(); config.Retainer ??= new() { Offset = new(8, 42) };
         Normalize(config.Player); Normalize(config.Retainer);
         config.ListingDelaySeconds = float.IsFinite(config.ListingDelaySeconds) ? Math.Clamp(config.ListingDelaySeconds, 0.1f, 30) : 1.5f;
@@ -61,9 +62,9 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             () => listing.Run.Running, () => { if (listing.Run.Running) listing.Stop(); },
             () => config.EnablePatrolListing && config.PatrolItemIds.Count > 0);
         listing.VisitActive = () => patrol.Active;
-        foreach (var command in new[] { "/retainerlisting", "/retainerrecall" })
+        foreach (var command in PluginCommands.Roots)
         {
-            var info = new CommandInfo((_, args) => { if (args.Trim().Equals("stop", StringComparison.OrdinalIgnoreCase)) stopRequested = true; else settings = true; }) { HelpMessage = L.T("CommandHelp") };
+            var info = new CommandInfo((_, args) => { if (args.Trim().Equals(PluginCommands.Stop, StringComparison.OrdinalIgnoreCase)) stopRequested = true; else settings = true; }) { HelpMessage = L.T("CommandHelp") };
             commandInfos.Add(info); commands.AddHandler(command, info);
         }
         framework.Update += Update;
@@ -141,7 +142,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             DrawButton(Destination.Retainer, config.Retainer, anchor);
         }
         if (!settings) return;
-        ImGui.SetNextWindowSize(new(650, 640), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowSize(new(900, 640), ImGuiCond.FirstUseEver);
         ImGui.SetNextWindowSizeConstraints(new(420, 300), new(float.MaxValue, float.MaxValue));
         if (ImGui.Begin("Retainer Listing Helper", ref settings))
         {
@@ -164,12 +165,17 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                     L.T("SettingsTab"), "Settings", DrawSettings,
                     L.T("LanguageSettings"), DrawLanguageSettings,
                     L.T("SupportTab"), DrawSupport,
-                    StandardPluginInfo.Title(L.Code), PluginDependencies.Items.Length == 0 ? null : () => info.Draw(pi, L.Code));
+                    infoLabel: StandardPluginInfo.Title(L.Code),
+                    drawInfo: PluginDependencies.Items.Length == 0 ? null : () => info.Draw(pi, L.Code),
+                    commandsLabel: StandardPluginCommands.Title(L.Code),
+                    drawCommands: DrawCommands);
                 ImGui.EndTabBar();
             }
         }
         ImGui.End();
     }
+
+    private void DrawCommands() => commandsTab.Draw(L.Code);
 
     private void DrawSettings()
     {
@@ -239,8 +245,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         pi.UiBuilder.Draw -= Draw;
         pi.UiBuilder.OpenConfigUi -= Open;
         pi.UiBuilder.OpenMainUi -= Open;
-        commands.RemoveHandler("/retainerrecall");
-        commands.RemoveHandler("/retainerlisting");
+        foreach (var command in PluginCommands.Roots) commands.RemoveHandler(command);
         try { run.Stop(); try { patrol.Dispose(); } finally { listing.Dispose(); } }
         finally { try { persistence.Dispose(); } finally { fonts.Dispose(); } }
     }
