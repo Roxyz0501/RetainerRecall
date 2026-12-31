@@ -1,5 +1,12 @@
 # Publication state
 
+## 2027-01-01 — Retainer Listing Helper 1.1.0.1
+
+- [Release](https://github.com/Roxyz0501/RetainerRecall/releases/tag/v1.1.0.1) published at 04:52:17 JST. [Source](https://github.com/Roxyz0501/RetainerRecall/commit/a9ddff7e4112391ba4c1806cdd581f45447464f7) and tag v1.1.0.1 point to `a9ddff7e4112391ba4c1806cdd581f45447464f7`. The published tree matches the tested tree `cc82288011c7d423caf04d0939820c1e8e672388`. Public repository, PNG and [ZIP](https://github.com/Roxyz0501/RetainerRecall/releases/download/v1.1.0.1/RetainerRecall-1.1.0.1.zip) returned HTTP 200. All nine archive members matched the package inputs. The stable API 15 ZIP is 590,137 bytes and its SHA-256 `984034DDADCA4D11BC2D6CF636912099C9A90949BE947A28FBB8829F35053534` matches the public asset digest and anonymous download.
+- Settings → Commands → Information → Language settings → Support. The three shared C# sources match the canonical files byte for byte. Both registered commands, their stop forms, the translated descriptions and 28 exact copies across seven languages were verified in a private ImGui host. No live game or OS clipboard test.
+- [Validation](https://github.com/Roxyz0501/RetainerRecall/blob/v1.1.0.1/VALIDATION_COMMANDS.md). Clean Release rebuild with zero warnings or errors. 422 passing checks comprise 216 managed, 55 native and IPC, 35 persistence and 116 UI checks. No installed DLL or production configuration changes.
+- The [distribution index](https://github.com/Roxyz0501/DalamudPluginRepo/commit/c42c27957fce2fa70e3575ead9e629902644f1b4) updated only RetainerRecall from the current blob `61153f0717078a7f7abb098b07258fcac6704250` and preserved all 24 other entries. Parsed Japanese and English Punchline and Description values matched the tagged source, public ZIP and index for version 1.1.0.1. The pinned URL and both main URLs returned HTTP 200 with matching text and all three ZIP links after the raw cache refreshed.
+
 ## 2027-01-01 — Retainer Listing Helper 1.1.0.0
 
 - Published 03:58:27 JST. [Source](https://github.com/Roxyz0501/RetainerRecall/commit/552ceb8a31cf73ddc964c1bd08a96571b07098a2), [Release](https://github.com/Roxyz0501/RetainerRecall/releases/tag/v1.1.0.0) and [ZIP](https://github.com/Roxyz0501/RetainerRecall/releases/download/v1.1.0.0/RetainerRecall-1.1.0.0.zip). Source and tag match the tested tree `5313ac0da723c088f4a6836f59230b8d0f763137`. Stable, Dalamud API 15, 512 × 512 original icon.
