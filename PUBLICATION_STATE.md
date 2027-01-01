@@ -1,5 +1,12 @@
 # Publication state
 
+## 2027-01-01 — Retainer Listing Helper 1.2.0.0
+
+- [Stable release](https://github.com/Roxyz0501/RetainerRecall/releases/tag/v1.2.0.0) from `b22a9b5bd31771670d468352075c66b761a95f30`. [ZIP](https://github.com/Roxyz0501/RetainerRecall/releases/download/v1.2.0.0/RetainerRecall-1.2.0.0.zip) 595,452 bytes. SHA-256 `6CCBED5E2B30869EDAFA99702B1C4D196525131DF1071724F080015D445FCC75` matched the local package, asset digest and anonymous download. Public repository and icon returned HTTP 200. All nine archive members matched their source files.
+- Multiple named AutoRetainer lists with per-list activation, legacy migration to List 1, disabled new lists, ordered deduplication and inventory submenu registration. The submenu registers an item without submitting a sale or changing activation. The three shared UI sources and the trading workflow are unchanged.
+- Locked Release rebuild with zero warnings and errors. 432 offline checks passed (216 managed, 55 native and IPC, 38 persistence, 123 UI). Private ImGui tests with read-only game sheets covered creation, activation, rename, deletion confirmation, list choice callbacks and duplicate prevention. Live inventory menu dispatch and actual retainer sales remain unverified. No production configuration or installed DLL was changed.
+- [Shared index](https://github.com/Roxyz0501/DalamudPluginRepo/commit/684cfc7df60db2306d29575808ef807826ea9ca7) changed only RetainerRecall, retaining 25 other entries. Tagged source, public ZIP, connector main, pinned and both public main URLs matched version, bilingual descriptions and distribution links after cache refresh.
+
 ## 2027-01-01 — Retainer Listing Helper 1.1.0.1
 
 - [Release](https://github.com/Roxyz0501/RetainerRecall/releases/tag/v1.1.0.1) published at 04:52:17 JST. [Source](https://github.com/Roxyz0501/RetainerRecall/commit/a9ddff7e4112391ba4c1806cdd581f45447464f7) and tag v1.1.0.1 point to `a9ddff7e4112391ba4c1806cdd581f45447464f7`. The published tree matches the tested tree `cc82288011c7d423caf04d0939820c1e8e672388`. Public repository, PNG and [ZIP](https://github.com/Roxyz0501/RetainerRecall/releases/download/v1.1.0.1/RetainerRecall-1.1.0.1.zip) returned HTTP 200. All nine archive members matched the package inputs. The stable API 15 ZIP is 590,137 bytes and its SHA-256 `984034DDADCA4D11BC2D6CF636912099C9A90949BE947A28FBB8829F35053534` matches the public asset digest and anonymous download.
