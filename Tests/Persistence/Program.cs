@@ -78,14 +78,25 @@ try
     Check(ConfigurationFile.Decode(legacy.ToString()).ListingStackLimit == 99, "legacy type metadata and missing language remain compatible");
     var beforePatrol = Newtonsoft.Json.Linq.JObject.Parse(ConfigurationFile.Encode(new() { ListingStackLimit = 42 }));
     beforePatrol.Remove("EnablePatrolListing");
-    beforePatrol.Remove("PatrolItemIds");
+    beforePatrol.Remove("PatrolLists");
     var priorConfig = ConfigurationFile.Decode(beforePatrol.ToString());
     Check(!priorConfig.EnablePatrolListing && priorConfig.PatrolItemIds.Count == 0 && priorConfig.ListingStackLimit == 42,
         "existing player settings default to patrol disabled and zero registered items");
     priorConfig.EnablePatrolListing = true;
-    priorConfig.PatrolItemIds.AddRange([79u, 5050u]);
+    priorConfig.PatrolLists[0].Items.AddRange([79u, 5050u]);
     var roundTrip = ConfigurationFile.Decode(ConfigurationFile.Encode(priorConfig));
     Check(roundTrip.EnablePatrolListing && roundTrip.PatrolItemIds.SequenceEqual([79u, 5050u]), "patrol opt-in and allowlist survive round trip");
+    beforePatrol["PatrolItemIds"] = new Newtonsoft.Json.Linq.JArray(79, 5050);
+    beforePatrol["EnablePatrolListing"] = true;
+    var migrated = ConfigurationFile.Decode(beforePatrol.ToString());
+    Check(migrated.EnablePatrolListing && migrated.PatrolItemIds.SequenceEqual([79u,5050u]), "legacy patrol membership and activation retained");
+    var second = new PatrolList { Name = "素材", Items = [5050u, 22u] };
+    migrated.PatrolLists.Add(second);
+    migrated.InvalidatePatrolTargets();
+    Check(!migrated.PatrolItemIds.Contains(22u) && !migrated.CanName("素材"), "disabled list excluded and duplicate name blocked");
+    second.Enabled = true;
+    var both = ConfigurationFile.Decode(ConfigurationFile.Encode(migrated));
+    Check(both.PatrolLists.Count == 2 && both.PatrolItemIds.SequenceEqual([79u,5050u,22u]), "multiple enabled lists merge in order without duplicates");
     foreach (var invalid in new[] { "null", "[0]", "[1,1]", "[-1]", "[4294967296]", "[\"19\"]", "{}" })
     {
         beforePatrol["PatrolItemIds"] = Newtonsoft.Json.Linq.JToken.Parse(invalid);

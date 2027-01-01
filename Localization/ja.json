@@ -130,5 +130,15 @@
   "PatrolRemove": "解除",
   "PatrolProgress": "相場を確認中…",
   "PatrolPriceFailed": "3回試しても単価を取得できなかったため、アイテム {0} をスキップしました。",
-  "PatrolProviderUnavailable": "Marketbuddyの価格設定を利用できません。Marketbuddyが有効で、設定が保存されているか確認してください。"
+  "PatrolProviderUnavailable": "Marketbuddyの価格設定を利用できません。Marketbuddyが有効で、設定が保存されているか確認してください。",
+  "ListMenu": "自動出品リストに登録",
+  "ListAdded": "「{0}」を「{1}」に登録しました。",
+  "ListEnabled": "このリストを巡回に使う",
+  "ListManage": "リスト管理",
+  "ListName": "リスト名（新規は初期オフ）",
+  "ListNew": "新規作成",
+  "ListRename": "名前を変更",
+  "ListDelete": "削除",
+  "ListCancel": "キャンセル",
+  "ListConfirm": "「{0}」と登録内容（{1}件）を削除しますか？"
 }

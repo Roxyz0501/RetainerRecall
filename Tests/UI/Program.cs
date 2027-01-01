@@ -35,7 +35,7 @@ unsafe class Program
         ImGui.CreateContext(); var io = ImGui.GetIO(); io.DisplaySize = new(1440, 900); io.DeltaTime = 1f / 60; io.ConfigInputTrickleEventQueue = false;
         io.IniFilename = null;
         CommandChecks.UsePrivateClipboard(io);
-        using (var plugin = new Plugin(Stub<IDalamudPluginInterface>(), Stub<ICommandManager>(), Stub<IFramework>(), Stub<IAddonLifecycle>(), Stub<IGameGui>(), Stub<IPlayerState>(), Stub<IPluginLog>(), Stub<IKeyState>(), Stub<IClientState>(), Stub<IChatGui>(), Stub<ICondition>(), realData ?? Stub<IDataManager>(), Stub<IGameInteropProvider>(), Stub<IMarketBoard>()))
+        using (var plugin = new Plugin(Stub<IDalamudPluginInterface>(), Stub<ICommandManager>(), Stub<IFramework>(), Stub<IAddonLifecycle>(), Stub<IGameGui>(), Stub<IPlayerState>(), Stub<IPluginLog>(), Stub<IKeyState>(), Stub<IClientState>(), Stub<IChatGui>(), Stub<ICondition>(), realData ?? Stub<IDataManager>(), Stub<IGameInteropProvider>(), Stub<IMarketBoard>(), Stub<IContextMenu>()))
         {
             var persistence = (ConfigurationPersistence)typeof(Plugin).GetField("persistence", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(plugin)!;
             Dummy.Config = persistence.Config;
@@ -90,27 +90,58 @@ unsafe class Program
             if (realData != null)
             {
                 var item = realData.GetExcelSheet<Lumina.Excel.Sheets.Item>().First(x => x.RowId > 100 && !x.IsUntradable && x.ItemSearchCategory.RowId != 0);
-                Click(125, 250);
+                Click(125, 273);
                 io.AddKeyEvent(ImGuiKey.ModCtrl, true); io.AddKeyEvent(ImGuiKey.A, true); Frame();
                 io.AddKeyEvent(ImGuiKey.A, false); io.AddKeyEvent(ImGuiKey.ModCtrl, false); Frame();
                 foreach (var digit in item.RowId.ToString()) io.AddInputCharacter(digit);
                 Frame();
-                Click(108, 298);
+                Click(108, 321);
                 Check(Dummy.Config.PatrolItemIds.SequenceEqual([item.RowId]), "valid marketable item registered by entering its real game ID");
-                Click(108, 298);
+                Click(108, 321);
                 Check(Dummy.Config.PatrolItemIds.Count == 1, "duplicate registration prevented");
+                var target = new PatrolList { Name = "Materials" };
+                Dummy.Config.PatrolLists.Add(target);
+                var choices = (Dalamud.Game.Gui.ContextMenu.MenuItem[])typeof(Plugin).GetMethod("ListChoices", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(plugin, [item.RowId, "Test"])!;
+                Check(choices.Length == 2 && !choices[0].IsEnabled && choices[1].IsEnabled, "submenu disables only lists already containing this item");
+                choices[1].OnClicked!(null!);
+                choices[1].OnClicked!(null!);
+                Check(target.Items.SequenceEqual([item.RowId]) && !target.Enabled, "menu registers once in the chosen list without enabling it");
+                Dummy.Config.PatrolLists.Remove(target);
                 int sheetReads = realData.SheetReads;
                 for (var j = 0; j < 30; j++) Frame();
                 Check(realData.SheetReads == sheetReads, "passive patrol rendering uses cached display names");
                 var visit = typeof(Plugin).GetField("patrol", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(plugin)!;
                 var phase = visit.GetType().GetField("phase", BindingFlags.Instance | BindingFlags.NonPublic)!;
                 phase.SetValue(visit, Enum.Parse(phase.FieldType, "Requested"));
-                Frame(); Click(90, 374);
+                Frame(); Click(90, 397);
                 Check(Dummy.Config.PatrolItemIds.SequenceEqual([item.RowId]), "active visit preserves item registration when remove is clicked");
                 phase.SetValue(visit, Enum.Parse(phase.FieldType, "Idle"));
-                Frame(); Click(90, 347);
+                Frame(); Click(90, 370);
                 Check(Dummy.Config.PatrolItemIds.Count == 0, "remove is available when the visit ends");
             }
+            void EditList(string name, float button)
+            {
+                Click(600, 203);
+                var popup = ImGui.GetCurrentContext().OpenPopupStack;
+                if (popup.Size == 0) throw new Exception("Missing list editor");
+                var pos = popup.Data[0].Window->Pos;
+                typeof(Plugin).GetField("listName", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(plugin, name);
+                Frame(); Frame();
+                Click(pos.X + button, pos.Y + 66);
+            }
+            EditList("Materials", 20);
+            Check(Dummy.Config.PatrolLists.Count == 2 && Dummy.Config.PatrolLists[1] is { Name: "Materials", Enabled: false }, "create an inactive list");
+            Click(420, 203);
+            Check(Dummy.Config.PatrolLists[1].Enabled, "toggle the selected list");
+            EditList("Supplies", 84);
+            Check(Dummy.Config.PatrolLists[1].Name == "Supplies", "rename the selected list");
+            EditList("Supplies", 150);
+            Check(Dummy.Config.PatrolLists.Count == 2, "delete requires confirmation");
+            var confirm = ImGui.GetCurrentContext().OpenPopupStack;
+            if (confirm.Size == 0) throw new Exception("Missing confirmation");
+            var confirmAt = confirm.Data[0].Window->Pos;
+            Click(confirmAt.X + 20, confirmAt.Y + 37);
+            Check(Dummy.Config.PatrolLists.Count == 1, "delete selected list after confirmation");
             Tab("SettingsTab");
             Renderer.Render(ImGui.GetDrawData(), textures, Path.Combine(output, "en-settings.bmp"));
             var enabled = Dummy.Config.EnableListing;

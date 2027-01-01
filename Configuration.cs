@@ -24,7 +24,25 @@ public sealed class Configuration : IPluginConfiguration
     public bool UseMarketbuddyLimit = true;
     public int ListingStackLimit = 99;
     public bool EnablePatrolListing;
-    public List<uint> PatrolItemIds = [];
+    [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
+    public List<PatrolList> PatrolLists = [new() { Name = "List 1", Enabled = true }];
+
+    private uint[]? patrolTargets;
+    [Newtonsoft.Json.JsonIgnore]
+    public IReadOnlyCollection<uint> PatrolItemIds => patrolTargets ??= PatrolLists
+        .Where(list => list.Enabled).SelectMany(list => list.Items).Distinct().ToArray();
+    public void InvalidatePatrolTargets() => patrolTargets = null;
+
+    public bool CanName(string name, PatrolList? except = null) =>
+        name.Length is > 0 and <= 48 && name == name.Trim() && !name.Contains("##") && !name.Any(char.IsControl) &&
+        !PatrolLists.Any(list => list != except && string.Equals(name, list.Name, StringComparison.OrdinalIgnoreCase));
+}
+
+public sealed class PatrolList
+{
+    public string Name = "";
+    public bool Enabled;
+    public List<uint> Items = [];
 }
 
 public enum ListingKey { RightAlt, LeftAlt, RightControl, LeftControl, RightShift, LeftShift }

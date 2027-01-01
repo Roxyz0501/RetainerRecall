@@ -130,5 +130,15 @@
   "PatrolRemove": "해제",
   "PatrolProgress": "시세 확인 중…",
   "PatrolPriceFailed": "세 번 시도했지만 가격을 가져올 수 없어 아이템 {0}을 건너뛰었습니다.",
-  "PatrolProviderUnavailable": "Marketbuddy 가격 설정을 사용할 수 없습니다. 활성화 여부와 설정 저장 여부를 확인하세요."
+  "PatrolProviderUnavailable": "Marketbuddy 가격 설정을 사용할 수 없습니다. 활성화 여부와 설정 저장 여부를 확인하세요.",
+  "ListMenu": "자동 출품 목록에 추가",
+  "ListAdded": "{0} 항목을 {1} 목록에 추가했습니다.",
+  "ListEnabled": "순회 시 이 목록 사용",
+  "ListManage": "목록 관리",
+  "ListName": "목록 이름 (기본 비활성화)",
+  "ListNew": "새로 만들기",
+  "ListRename": "이름 변경",
+  "ListDelete": "삭제",
+  "ListCancel": "취소",
+  "ListConfirm": "{0} 목록과 등록 항목 {1}개를 삭제할까요?"
 }

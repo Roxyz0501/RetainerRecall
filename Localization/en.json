@@ -130,5 +130,15 @@
   "PatrolRemove": "Remove",
   "PatrolProgress": "Checking market prices…",
   "PatrolPriceFailed": "Could not obtain a price after three attempts. Skipped item {0}.",
-  "PatrolProviderUnavailable": "Marketbuddy pricing is unavailable. Check that it is enabled and its settings are saved."
+  "PatrolProviderUnavailable": "Marketbuddy pricing is unavailable. Check that it is enabled and its settings are saved.",
+  "ListMenu": "Add to auto-listing list",
+  "ListAdded": "Added {0} to {1}.",
+  "ListEnabled": "Use this list during runs",
+  "ListManage": "Manage lists",
+  "ListName": "List name (new lists start disabled)",
+  "ListNew": "Create",
+  "ListRename": "Rename",
+  "ListDelete": "Delete",
+  "ListCancel": "Cancel",
+  "ListConfirm": "Delete {0} and its {1} entries?"
 }

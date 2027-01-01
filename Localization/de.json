@@ -130,5 +130,15 @@
   "PatrolRemove": "Entfernen",
   "PatrolProgress": "Marktpreise werden geprüft…",
   "PatrolPriceFailed": "Nach drei Versuchen konnte kein Preis ermittelt werden. Gegenstand {0} wurde übersprungen.",
-  "PatrolProviderUnavailable": "Die Preisermittlung durch Marketbuddy ist nicht verfügbar. Prüfe, ob Marketbuddy aktiv ist und die Einstellungen gespeichert sind."
+  "PatrolProviderUnavailable": "Die Preisermittlung durch Marketbuddy ist nicht verfügbar. Prüfe, ob Marketbuddy aktiv ist und die Einstellungen gespeichert sind.",
+  "ListMenu": "Zur Verkaufsliste hinzufügen",
+  "ListAdded": "{0} zu {1} hinzugefügt.",
+  "ListEnabled": "Liste bei Besuchen verwenden",
+  "ListManage": "Listen verwalten",
+  "ListName": "Listenname (neue Listen sind inaktiv)",
+  "ListNew": "Erstellen",
+  "ListRename": "Umbenennen",
+  "ListDelete": "Löschen",
+  "ListCancel": "Abbrechen",
+  "ListConfirm": "{0} mit {1} Einträgen löschen ?"
 }

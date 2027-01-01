@@ -130,3 +130,13 @@ PatrolRemove|解除|Remove|Entfernen|Retirer|해제|移除|移除
 PatrolProgress|相場を確認中…|Checking market prices…|Marktpreise werden geprüft…|Vérification des prix du marché…|시세 확인 중…|正在查询市场价格…|正在查詢市場價格…
 PatrolPriceFailed|3回試しても単価を取得できなかったため、アイテム {0} をスキップしました。|Could not obtain a price after three attempts. Skipped item {0}.|Nach drei Versuchen konnte kein Preis ermittelt werden. Gegenstand {0} wurde übersprungen.|Aucun prix obtenu après trois tentatives. L’objet {0} a été ignoré.|세 번 시도했지만 가격을 가져올 수 없어 아이템 {0}을 건너뛰었습니다.|尝试三次后仍未能获取单价，已跳过物品 {0}。|嘗試三次後仍無法取得單價，已略過物品 {0}。
 PatrolProviderUnavailable|Marketbuddyの価格設定を利用できません。Marketbuddyが有効で、設定が保存されているか確認してください。|Marketbuddy pricing is unavailable. Check that it is enabled and its settings are saved.|Die Preisermittlung durch Marketbuddy ist nicht verfügbar. Prüfe, ob Marketbuddy aktiv ist und die Einstellungen gespeichert sind.|Les tarifs de Marketbuddy sont indisponibles. Vérifiez que le plugin est activé et que ses réglages sont enregistrés.|Marketbuddy 가격 설정을 사용할 수 없습니다. 활성화 여부와 설정 저장 여부를 확인하세요.|无法使用 Marketbuddy 定价。请确认插件已启用且设置已保存。|無法使用 Marketbuddy 定價。請確認外掛程式已啟用且設定已儲存。
+ListMenu|自動出品リストに登録|Add to auto-listing list|Zur Verkaufsliste hinzufügen|Ajouter à une liste de vente|자동 출품 목록에 추가|添加到自动上架列表|加入自動上架清單
+ListAdded|「{0}」を「{1}」に登録しました。|Added {0} to {1}.|{0} zu {1} hinzugefügt.|Ajout de {0} à {1}.|{0} 항목을 {1} 목록에 추가했습니다.|已将{0}添加到{1}。|已將{0}加入{1}。
+ListEnabled|このリストを巡回に使う|Use this list during runs|Liste bei Besuchen verwenden|Utiliser cette liste en tournée|순회 시 이 목록 사용|轮转时使用此列表|巡迴時使用此清單
+ListManage|リスト管理|Manage lists|Listen verwalten|Gérer les listes|목록 관리|管理列表|管理清單
+ListName|リスト名（新規は初期オフ）|List name (new lists start disabled)|Listenname (neue Listen sind inaktiv)|Nom de la liste (désactivée par défaut)|목록 이름 (기본 비활성화)|列表名称（新建时默认停用）|清單名稱（預設停用）
+ListNew|新規作成|Create|Erstellen|Créer|새로 만들기|新建|新增
+ListRename|名前を変更|Rename|Umbenennen|Renommer|이름 변경|重命名|重新命名
+ListDelete|削除|Delete|Löschen|Supprimer|삭제|删除|刪除
+ListCancel|キャンセル|Cancel|Abbrechen|Annuler|취소|取消|取消
+ListConfirm|「{0}」と登録内容（{1}件）を削除しますか？|Delete {0} and its {1} entries?|{0} mit {1} Einträgen löschen ?|Supprimer {0} et ses {1} entrées ?|{0} 목록과 등록 항목 {1}개를 삭제할까요?|删除{0}及其{1}条记录？|刪除{0}及其{1}筆記錄？

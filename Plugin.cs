@@ -15,6 +15,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
 {
     private readonly IDalamudPluginInterface pi;
     private readonly ICommandManager commands;
+    private readonly IContextMenu contextMenu;
     private readonly IFramework framework;
     private readonly IAddonLifecycle lifecycle;
     private readonly IPluginLog log;
@@ -37,7 +38,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private bool stopRequested;
     private static double Now => (double)Stopwatch.GetTimestamp() / Stopwatch.Frequency;
 
-    public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IAddonLifecycle lifecycle, IGameGui gui, IPlayerState player, IPluginLog log, IKeyState keys, IClientState client, IChatGui chat, ICondition condition, IDataManager data, IGameInteropProvider interop, IMarketBoard market)
+    public Plugin(IDalamudPluginInterface pi, ICommandManager commands, IFramework framework, IAddonLifecycle lifecycle, IGameGui gui, IPlayerState player, IPluginLog log, IKeyState keys, IClientState client, IChatGui chat, ICondition condition, IDataManager data, IGameInteropProvider interop, IMarketBoard market, IContextMenu contextMenu)
     {
         this.pi = pi; this.commands = commands; this.framework = framework; this.lifecycle = lifecycle; this.log = log; this.chat = chat;
         this.client = client; this.data = data;
@@ -67,6 +68,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             var info = new CommandInfo((_, args) => { if (args.Trim().Equals(PluginCommands.Stop, StringComparison.OrdinalIgnoreCase)) stopRequested = true; else settings = true; }) { HelpMessage = L.T("CommandHelp") };
             commandInfos.Add(info); commands.AddHandler(command, info);
         }
+        this.contextMenu = contextMenu;
+        contextMenu.OnMenuOpened += OnInventoryMenu;
         framework.Update += Update;
         client.Logout += Logout;
         pi.UiBuilder.Draw += Draw;
@@ -237,6 +240,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     {
         if (disposed) return;
         disposed = true;
+        contextMenu.OnMenuOpened -= OnInventoryMenu;
         requested = null;
         stopRequested = false;
         lifecycle.UnregisterListener(AddonEvent.PreFinalize, "RetainerSellList", Closed);

@@ -130,5 +130,15 @@
   "PatrolRemove": "移除",
   "PatrolProgress": "正在查詢市場價格…",
   "PatrolPriceFailed": "嘗試三次後仍無法取得單價，已略過物品 {0}。",
-  "PatrolProviderUnavailable": "無法使用 Marketbuddy 定價。請確認外掛程式已啟用且設定已儲存。"
+  "PatrolProviderUnavailable": "無法使用 Marketbuddy 定價。請確認外掛程式已啟用且設定已儲存。",
+  "ListMenu": "加入自動上架清單",
+  "ListAdded": "已將{0}加入{1}。",
+  "ListEnabled": "巡迴時使用此清單",
+  "ListManage": "管理清單",
+  "ListName": "清單名稱（預設停用）",
+  "ListNew": "新增",
+  "ListRename": "重新命名",
+  "ListDelete": "刪除",
+  "ListCancel": "取消",
+  "ListConfirm": "刪除{0}及其{1}筆記錄？"
 }

@@ -130,5 +130,15 @@
   "PatrolRemove": "Retirer",
   "PatrolProgress": "Vérification des prix du marché…",
   "PatrolPriceFailed": "Aucun prix obtenu après trois tentatives. L’objet {0} a été ignoré.",
-  "PatrolProviderUnavailable": "Les tarifs de Marketbuddy sont indisponibles. Vérifiez que le plugin est activé et que ses réglages sont enregistrés."
+  "PatrolProviderUnavailable": "Les tarifs de Marketbuddy sont indisponibles. Vérifiez que le plugin est activé et que ses réglages sont enregistrés.",
+  "ListMenu": "Ajouter à une liste de vente",
+  "ListAdded": "Ajout de {0} à {1}.",
+  "ListEnabled": "Utiliser cette liste en tournée",
+  "ListManage": "Gérer les listes",
+  "ListName": "Nom de la liste (désactivée par défaut)",
+  "ListNew": "Créer",
+  "ListRename": "Renommer",
+  "ListDelete": "Supprimer",
+  "ListCancel": "Annuler",
+  "ListConfirm": "Supprimer {0} et ses {1} entrées ?"
 }

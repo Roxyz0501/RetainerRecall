@@ -23,6 +23,8 @@ public sealed unsafe partial class Plugin
         ImGui.Separator();
 
         ImGui.BeginDisabled(patrol.Active);
+        DrawListPicker();
+        var current = config.PatrolLists[selectedList];
         ImGui.SetNextItemWidth(-1);
         if (ImGui.BeginCombo("###PatrolBagItems", L.T("PatrolPickBag")))
         {
@@ -54,14 +56,11 @@ public sealed unsafe partial class Plugin
                 ImGui.TextUnformatted(patrolInputName);
             }
         }
-        bool registered = candidate != 0 && config.PatrolItemIds.Contains(candidate);
+        bool registered = candidate != 0 && current.Items.Contains(candidate);
         ImGui.BeginDisabled(patrolInputName == null || registered);
         if (ImGui.Button(L.Label(registered ? "PatrolAlreadyAdded" : "PatrolAdd")) && patrolInputName != null)
         {
-            config.PatrolItemIds.Add(candidate);
-            registeredPatrolNames[candidate] = patrolInputName;
-            patrolPage = (config.PatrolItemIds.Count - 1) / PatrolRowsPerPage;
-            persistence.Changed();
+            RegisterItem(current, candidate, patrolInputName);
         }
         ImGui.EndDisabled();
         ImGui.Separator();
@@ -72,7 +71,7 @@ public sealed unsafe partial class Plugin
 
     private void DrawRegisteredPatrolItems()
     {
-        var ids = config.PatrolItemIds;
+        var ids = config.PatrolLists[selectedList].Items;
         ImGui.TextWrapped(L.T("PatrolRegistered", ids.Count));
         var lastPage = Math.Max(0, (ids.Count - 1) / PatrolRowsPerPage);
         patrolPage = Math.Clamp(patrolPage, 0, lastPage);
@@ -103,7 +102,7 @@ public sealed unsafe partial class Plugin
             {
                 ids.RemoveAt(i);
                 registeredPatrolNames.Remove(id);
-                persistence.Changed();
+                ListsChanged();
                 break;
             }
         }

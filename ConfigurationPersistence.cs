@@ -96,12 +96,18 @@ public sealed class ConfigurationFile(string path)
             new[] { "EnableListing", "ListingStackLimit", "ListingKey", "ListingDelaySeconds", "UseMarketbuddyLimit" }.All(key => root[key] == null);
         if (root["Version"]?.Type != JTokenType.Integer || !ButtonShape(root["Player"]) || !ButtonShape(root["Retainer"]) ||
             (root["EnablePatrolListing"] is { Type: not JTokenType.Boolean }) ||
-            (root["PatrolItemIds"] is { } ids && !ValidPatrolItemIds(ids)) ||
+            (root["PatrolItemIds"] is { } ids && (!ValidPatrolItemIds(ids) || root["PatrolLists"] != null)) ||
+            (root["PatrolLists"] is { } lists && (lists is not JArray { Count: > 0 } ||
+                lists.Any(x => x is not JObject || x["Name"]?.Type != JTokenType.String ||
+                    x["Enabled"]?.Type != JTokenType.Boolean || x["Items"] is not JArray items || !ValidPatrolItemIds(items)))) ||
             (!recallOnly && (root["EnableListing"]?.Type != JTokenType.Boolean || root["ListingStackLimit"]?.Type != JTokenType.Integer ||
             root["ListingKey"] == null || root["ListingDelaySeconds"] == null || root["UseMarketbuddyLimit"]?.Type != JTokenType.Boolean)))
             throw new InvalidDataException("Invalid configuration structure.");
         // Never instantiate types supplied by JSON, including legacy Dalamud $type metadata.
         var c = root.ToObject<Configuration>(JsonSerializer.Create(new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.None }))!;
+        if (root["PatrolItemIds"] is JArray legacy) c.PatrolLists[0].Items.AddRange(legacy.Values<uint>());
+        if (c.PatrolLists.Any(list => !c.CanName(list.Name, list)))
+            throw new InvalidDataException("Invalid patrol list name.");
         if (c.Version != 1 || c.Player == null || c.Retainer == null || !Enum.IsDefined(c.ListingKey) ||
             !float.IsFinite(c.ListingDelaySeconds) || !Valid(c.Player) || !Valid(c.Retainer))
             throw new InvalidDataException("Invalid configuration values.");
